@@ -1,0 +1,108 @@
+/* Catálogo de filmes do grupo (Cine Jusce) */
+
+/* ---------- Cartão na entrada ---------- */
+#listTicket .saved{display:grid;gap:8px}
+#listTicket .saved .btn{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left}
+#listTicket .saved .btn small{opacity:.7;font-size:12px}
+#listTicket .row{display:flex;gap:10px}
+#listTicket .row .btn{flex:1}
+#listTicket .btn.ghost{background:transparent;color:var(--wine-ink);box-shadow:inset 0 0 0 2px var(--wine-ink)}
+#listTicket .btn.ghost:hover{background:rgba(90,11,23,.08)}
+
+/* ---------- Tela do catálogo ---------- */
+#catalog{position:fixed;inset:0;z-index:5;overflow-y:auto;background:#0c0507;color:var(--ticket);
+  background-image:radial-gradient(ellipse 60% 40% at 50% 0,rgba(255,235,190,.1),transparent 70%);
+  padding:0 0 max(24px,env(safe-area-inset-bottom))}
+#catalog .cat-wrap{width:min(1100px,100%);margin:0 auto;padding:max(14px,env(safe-area-inset-top)) clamp(14px,4vw,32px) 24px}
+.cat-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 0 14px}
+.cat-top h2{flex:1;min-width:140px;font-size:clamp(24px,6vw,34px);font-weight:800;color:#ffe9c2;overflow-wrap:anywhere}
+.cat-top h2 small{display:block;font:400 12px "DM Sans",sans-serif;color:var(--muted);margin-top:4px}
+.cbtn{border:0;border-radius:10px;min-height:44px;padding:0 16px;font-weight:500;background:var(--faint);color:var(--ticket)}
+.cbtn:hover{background:rgba(242,227,198,.18)}
+.cbtn.lamp{background:var(--lamp);color:var(--ink)}
+.cbtn.lamp:hover{filter:brightness(1.08)}
+.cbtn.danger{color:#ff9aa2}
+.cbtn:disabled{opacity:.5;cursor:default}
+
+.cat-tools{display:grid;gap:10px;padding-bottom:14px}
+.cat-search{display:flex;gap:8px}
+.cat-search input{flex:1;min-width:0;min-height:48px;border-radius:10px;border:1px solid var(--line);background:rgba(242,227,198,.07);
+  color:var(--ticket);padding:0 14px}
+.cat-search input::placeholder{color:var(--muted)}
+.cat-chips{display:flex;gap:8px;flex-wrap:wrap}
+.chipf{border:1px solid var(--line);border-radius:999px;background:transparent;min-height:36px;padding:0 14px;font-size:14px;color:var(--muted)}
+.chipf[aria-pressed=true]{background:var(--ticket);color:var(--ink);border-color:var(--ticket)}
+
+.cat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:16px}
+.mcard{display:grid;gap:6px;text-align:left;background:none;border:0;padding:0;color:inherit;align-content:start}
+.mcard .poster{position:relative;aspect-ratio:2/3;border-radius:10px;overflow:hidden;background:var(--wine);
+  box-shadow:0 6px 18px rgba(0,0,0,.45);transition:transform .15s}
+.mcard:hover .poster,.mcard:focus-visible .poster{transform:translateY(-3px)}
+.mcard .poster img{width:100%;height:100%;object-fit:cover;display:block}
+.mcard .noimg{position:absolute;inset:0;display:grid;place-items:center;padding:10px;text-align:center;font:500 15px "Bricolage Grotesque",sans-serif;color:var(--muted)}
+.mcard .badge{position:absolute;top:8px;right:8px;background:var(--mint);color:var(--ink);font-size:12px;font-weight:500;border-radius:999px;padding:2px 8px}
+.mcard.watched .poster img,.mcard.watched .noimg{opacity:.45}
+.mcard b{font:500 14px/1.25 "DM Sans",sans-serif;overflow-wrap:anywhere}
+.mcard small{color:var(--muted);font-size:12px}
+
+.cat-empty{padding:48px 12px;text-align:center;color:var(--muted)}
+.cat-empty strong{display:block;font:800 22px "Bricolage Grotesque",sans-serif;color:#ffe9c2;margin-bottom:6px}
+
+/* Resultados da busca */
+.cat-results{display:grid;gap:10px}
+.res{display:grid;grid-template-columns:64px 1fr auto;gap:12px;align-items:center;padding:8px;border-radius:12px;background:rgba(242,227,198,.06)}
+.res .mini{width:64px;aspect-ratio:2/3;border-radius:6px;background:var(--wine);overflow:hidden}
+.res .mini img{width:100%;height:100%;object-fit:cover;display:block}
+.res .info{min-width:0;display:grid;gap:2px;text-align:left}
+.res .info b{overflow-wrap:anywhere}
+.res .info small{color:var(--muted)}
+.res .info button{justify-self:start;background:none;border:0;color:var(--lamp);padding:0;min-height:28px;text-decoration:underline;text-underline-offset:3px;font-size:14px}
+
+.cat-foot{margin-top:28px;padding-top:14px;border-top:1px solid var(--line);font-size:12px;color:var(--muted);text-align:center}
+.cat-foot a{color:var(--gold)}
+
+/* ---------- Janelas (detalhe e formulários) ---------- */
+.cmodal{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:14px;background:rgba(5,2,3,.78);overflow-y:auto}
+.cbox{width:min(560px,100%);max-height:calc(100vh - 28px);overflow-y:auto;border-radius:14px;background:#1d0a10;
+  box-shadow:inset 0 0 0 1px var(--line),0 20px 60px rgba(0,0,0,.6);color:var(--ticket)}
+.cbox form,.cbox .body{padding:20px 22px;display:grid;gap:12px}
+.cbox h3{margin:0;font:800 24px "Bricolage Grotesque",sans-serif;color:#ffe9c2;overflow-wrap:anywhere}
+.cbox p{margin:0;color:var(--muted);font-size:15px}
+.cbox label{display:grid;gap:4px;font-size:13px;color:var(--muted)}
+.cbox input{min-height:46px;border-radius:9px;border:1px solid var(--line);background:rgba(242,227,198,.07);color:var(--ticket);padding:0 12px}
+.cbox input.code{text-transform:uppercase;letter-spacing:.2em;font-weight:500}
+.cbox .err{color:#ff9aa2;font-size:14px;min-height:1.2em}
+.cbox .actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+
+.det-head{display:grid;grid-template-columns:120px 1fr;gap:16px}
+.det-head .poster{aspect-ratio:2/3;border-radius:10px;overflow:hidden;background:var(--wine)}
+.det-head .poster img{width:100%;height:100%;object-fit:cover;display:block}
+.det-head .meta{display:grid;gap:6px;align-content:start;min-width:0}
+.det-head .meta small{color:var(--muted)}
+.det-facts{display:grid;gap:8px;font-size:14px}
+.det-facts div b{color:var(--gold);font-weight:500;margin-right:6px}
+.det-over{font-size:15px;line-height:1.55;color:var(--ticket);opacity:.9}
+.det-loading{padding:40px;text-align:center;color:var(--muted)}
+@media (max-width:420px){.det-head{grid-template-columns:96px 1fr}.cat-grid{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}}
+
+/* ---------- Salas ao vivo ---------- */
+#listTicket .live-now{color:#b3202f;font-weight:500;opacity:1}
+.live{margin-bottom:22px}
+.live h3{display:flex;align-items:center;gap:8px;margin:0 0 10px;font:800 20px "Bricolage Grotesque",sans-serif;color:#ffe9c2}
+.live .dot{width:10px;height:10px;border-radius:50%;background:var(--red);box-shadow:0 0 0 0 rgba(200,67,79,.7);animation:pulse 1.6s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 9px rgba(200,67,79,0)}100%{box-shadow:0 0 0 0 rgba(200,67,79,0)}}
+@media (prefers-reduced-motion:reduce){.live .dot{animation:none}}
+.live-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.lcard{display:grid;grid-template-columns:84px 1fr;gap:12px;padding:10px;border-radius:14px;background:rgba(242,227,198,.08);
+  box-shadow:inset 0 0 0 1px rgba(232,163,61,.35)}
+.lcard .poster{aspect-ratio:2/3;border-radius:8px;overflow:hidden;background:var(--wine);position:relative}
+.lcard .poster img{width:100%;height:100%;object-fit:cover;display:block}
+.lcard .noimg{position:absolute;inset:0;display:grid;place-items:center;padding:6px;text-align:center;font-size:12px;color:var(--muted)}
+.lcard .lbody{display:grid;gap:4px;align-content:center;min-width:0}
+.lcard .lbody b{overflow-wrap:anywhere}
+.lcard .lbody small{color:var(--muted)}
+.lcard .lbody .cbtn{justify-self:start;margin-top:4px;min-height:40px}
+
+/* ---------- Votos e histórico ---------- */
+.cat-chips .sep{width:1px;background:var(--line);margin:4px 2px}
+.mcard .badge.vote{background:var(--lamp)}

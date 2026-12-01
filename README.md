@@ -16,9 +16,19 @@ Feito para sessões entre amigos de infância da escola Juscelino Kubitschek.
 
 Sem cadastro. Funciona no Chrome e no Edge (compartilhar a tela pede um computador).
 
+### Catálogo do grupo
+
+1. Na entrada, **Nossa lista de filmes** → **Criar lista** (nome do grupo + seu nome) e
+   toque em **Convidar** para mandar o link (`?lista=CODIGO`).
+2. Cada pessoa abre o link, escolhe um nome e entra. Todo mundo busca filmes (dados do TMDB:
+   capa, sinopse, elenco, direção, trailer) e adiciona à lista.
+3. Tocando na capa: **Criar sala** (ou **Entrar na sala de Fulano**, se já estiver aberta),
+   **Quero ver** (votos), **Marcar como assistido** (vira o histórico) e **Remover** (só quem adicionou).
+4. No topo da lista, as salas abertas aparecem em cartas em **Ao vivo agora**.
+
 ## Como funciona
 
-- **Tudo em `index.html`**: interface, voz e vídeo, sem build.
+- **`index.html`**: interface, voz e vídeo, sem build. O catálogo fica em `catalog.js` e `catalog.css`.
 - **Conexão direta entre as pessoas (WebRTC)** pelo [PeerJS](https://peerjs.com/).
   O servidor público da PeerJS só apresenta as pessoas; voz e vídeo vão direto.
 - **Voz**: todo mundo fala com todo mundo (Opus 128 kbps, cancelamento de eco).
@@ -29,12 +39,19 @@ Sem cadastro. Funciona no Chrome e no Edge (compartilhar a tela pede um computad
   TURN da Cloudflare. O `worker.js` gera credenciais temporárias em
   `/turn-credentials`, só para o próprio site.
 
+- **Catálogo**: o `worker.js` também serve `/api/*`. Busca no [TMDB](https://www.themoviedb.org)
+  (a chave fica no segredo `TMDB_API_KEY`) e guarda listas, filmes, votos e salas abertas no
+  banco D1 `cine-jusce-db` (binding `DB`). As tabelas são criadas sozinhas na primeira chamada.
+  Não há senha: quem tem o link entra, e cada pessoa recebe um token guardado no navegador.
+  O anfitrião avisa o Worker a cada ~25 s que a sala está aberta; sem aviso por 1 minuto, a carta some.
+
 ## Arquivos
 
 | Arquivo | Para quê |
 | --- | --- |
-| `index.html` | O site inteiro |
-| `worker.js` | Cloudflare Worker: serve o site e as credenciais de TURN |
+| `index.html` | Entrada, salas, voz e vídeo |
+| `catalog.js`, `catalog.css` | Catálogo de filmes do grupo |
+| `worker.js` | Cloudflare Worker: serve o site, o TURN e a API do catálogo |
 | `wrangler.jsonc` | Configuração do Worker |
 | `.assetsignore` | O que não é publicado como parte do site |
 
@@ -42,12 +59,20 @@ Sem cadastro. Funciona no Chrome e no Edge (compartilhar a tela pede um computad
 
 - **Cloudflare Workers**: `https://cine-jusce.funcookiestudio.workers.dev`
   Segredos do Worker (Settings → Variables and Secrets, tipo Secret):
-  `TURN_KEY_ID` e `TURN_KEY_API_TOKEN`, da chave em Realtime → TURN Server.
+  `TURN_KEY_ID` e `TURN_KEY_API_TOKEN`, da chave em Realtime → TURN Server, e
+  `TMDB_API_KEY`, a chave v3 da API do TMDB.
   Nunca coloque essas chaves no código.
 - **GitHub Pages**: cópia em `https://funcookiestudio.github.io/cine_jusce`
   (usa o mesmo TURN do Worker).
 
+## Desenvolver no computador
+
+`npx wrangler dev` sobe o site e a API em `http://localhost:8787` com um D1 local.
+Coloque `TMDB_API_KEY=...` em `.dev.vars` (já ignorado pelo git).
+
 ## Limites conhecidos
+
+- Quem tem o link da lista entra nela (sem senha). Cada lista aceita até 30 pessoas e 300 filmes.
 
 - Netflix, Prime Video e outros com proteção contra cópia geralmente aparecem
   pretos ao compartilhar a tela. É uma trava deles.
@@ -57,5 +82,7 @@ Sem cadastro. Funciona no Chrome e no Edge (compartilhar a tela pede um computad
 - Se o anfitrião sair, a sala acaba.
 
 ---
+
+Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB.
 
 FUN🍪COOKIE STUDIO

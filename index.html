@@ -423,6 +423,7 @@ dialog.sheet.peek::backdrop{background:transparent}
 }
 @media (prefers-reduced-motion:reduce){ *{transition:none!important} }
 </style>
+<link rel="stylesheet" href="catalog.css">
 </head>
 <body>
 <script>
@@ -932,6 +933,7 @@ function showRoom(code){
   $('roomCode').textContent = code;
   $('selfName').textContent = myName + ' (você)';
   history.replaceState(null, '', '#' + code);
+  if (window.CineCatalog) CineCatalog.onRoomShown(code);
 }
 function showEmpty(title, text){
   $('empty').classList.remove('hidden');
@@ -1457,5 +1459,6 @@ applyTheme(theme());
 // A cortina (ou a transição do tema) abre ao carregar a página
 setTimeout(() => setCurtain('framed'), reduceMotion ? 0 : 300);
 </script>
+<script src="catalog.js"></script>
 </body>
 </html>
