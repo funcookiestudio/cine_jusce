@@ -315,9 +315,7 @@
 
 /* celular deitado: o título sai de baixo da faixa da cortina (28px) e o nome do estúdio ganha folga da borda de baixo */
 @media (max-height:700px){
-  html[data-theme=cortina] #home{padding-top:max(36px,calc(env(safe-area-inset-top) + 30px))}
   html[data-theme] #home{padding-bottom:max(18px,calc(env(safe-area-inset-bottom) + 10px))}
-  html[data-theme=cortina] #home .profile-btn{top:max(34px,calc(env(safe-area-inset-top) + 28px))}
 }
 
 /* ---------- Celular deitado: os três cards inteiros lado a lado; em cartaz mostra os cartazes um sobre o outro ---------- */
