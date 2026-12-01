@@ -415,3 +415,15 @@
 @media (min-width:900px){#room{grid-template-columns:minmax(0,1fr) 340px}}
 .rmovie{min-width:0;overflow:hidden}
 .rmovie b{min-width:0;flex:1 1 auto}
+
+/* Trailer dentro do site (sala e detalhe do filme) */
+.linkbtn{background:none;border:0;padding:0;min-height:28px;color:var(--lamp);font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.tplayer{display:grid;gap:8px;width:min(720px,100%)}
+.tframe{position:relative;width:100%;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#000}
+.tframe iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.tbar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px}
+.tbar a{color:var(--lamp)}
+.minfo>.tplayer{grid-column:1/-1;justify-self:center}
+@media (orientation:landscape) and (max-height:500px){.empty .tplayer{width:min(100%,300px)}}
+.minfo:has(>.tplayer){display:block}.minfo>.tplayer{margin:0 auto}
+.empty.has-movie{grid-template-columns:minmax(0,1fr)}

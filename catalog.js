@@ -539,7 +539,13 @@ function paintRoomMovie(d) {
     h('div', { class: 'meta' }, h('h3', {}, d.title),
       h('small', {}, [d.year, runtimeTxt(d.runtime), d.genres].filter(Boolean).join(' · ')),
       h('div', { class: 'facts' }, row('Direção', d.director), row('Elenco', d.cast),
-        d.trailer ? h('div', {}, h('b', {}, 'Trailer'), h('a', { href: 'https://www.youtube.com/watch?v=' + encodeURIComponent(d.trailer), target: '_blank', rel: 'noopener' }, 'Assistir no YouTube')) : null),
+        trailerRow(d.trailer, () => {
+          const keep = [...box.childNodes];
+          const back = () => { mo.disconnect(); box.replaceChildren(...keep); };
+          const mo = new MutationObserver(() => { if (empty.classList.contains('hidden')) back(); }); // o filme começou: o trailer sai
+          mo.observe(empty, { attributes: true, attributeFilter: ['class'] });
+          box.replaceChildren(trailerPlayer(d.trailer, back));
+        })),
       h('p', { class: 'over' }, d.overview || 'Sem sinopse.')));
   empty.classList.add('has-movie');
 }
@@ -614,6 +620,17 @@ async function addMovie(id) {
   } catch (e) { say(e.message); return false; }
 }
 
+/* ---------- trailer dentro do site ---------- */
+function trailerPlayer(key, onBack) {
+  const url = 'https://www.youtube.com/watch?v=' + encodeURIComponent(key);
+  return h('div', { class: 'tplayer' },
+    h('div', { class: 'tframe' }, h('iframe', { src: 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(key) + '?autoplay=1&rel=0&playsinline=1', title: 'Trailer',
+      allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen', allowfullscreen: '', referrerpolicy: 'strict-origin-when-cross-origin' })),
+    h('div', { class: 'tbar' }, h('button', { class: 'cbtn', type: 'button', onclick: onBack }, '← Voltar'),
+      h('a', { href: url, target: '_blank', rel: 'noopener' }, 'Não abre? Abrir no YouTube')));
+}
+const trailerRow = (key, onOpen) => key ? h('div', {}, h('b', {}, 'Trailer'), h('button', { class: 'linkbtn', type: 'button', onclick: onOpen }, '▶ Ver trailer')) : null;
+
 /* ---------- detalhe do filme ---------- */
 async function showDetail(m, listed) {
   const box = h('div', { class: 'body' }, h('div', { class: 'det-loading' }, 'Carregando…'));
@@ -675,7 +692,7 @@ async function showDetail(m, listed) {
         listed && m.added_by_name ? h('small', {}, 'Adicionado por ' + m.added_by_name) : null,
         listed && m.watched && m.watched_at ? h('small', {}, 'Assistido em ' + dateTxt(m.watched_at)) : null)),
     h('div', { class: 'det-facts' }, row('Direção', d.director), row('Elenco', d.cast),
-      d.trailer ? h('div', {}, h('b', {}, 'Trailer'), h('a', { href: 'https://www.youtube.com/watch?v=' + encodeURIComponent(d.trailer), target: '_blank', rel: 'noopener', style: 'color:var(--lamp)' }, 'Assistir no YouTube')) : null),
+      trailerRow(d.trailer, () => { const head = box.querySelector('.det-head'); const p = trailerPlayer(d.trailer, () => p.replaceWith(head)); head.replaceWith(p); })),
     h('p', { class: 'det-over' }, d.overview || 'Sem sinopse.'),
     h('div', { class: 'actions' }, actions));
 }
