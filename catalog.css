@@ -359,20 +359,7 @@
 *{scrollbar-width:none;-ms-overflow-style:none}
 *::-webkit-scrollbar{display:none;width:0;height:0}
 
-/* Em cartaz: são os próprios cartazes sobre o fundo da tela, sem painel de ingresso por trás */
-html[data-theme] #liveTicket{background:transparent!important;box-shadow:none!important;-webkit-mask:none!important;mask:none!important;
-  border:0!important;border-radius:0!important;padding:2px 4px 6px!important;color:var(--ticket)!important;text-align:left}
-html[data-theme] #liveTicket::before,html[data-theme] #liveTicket::after{display:none!important}
-#liveTicket h2{color:#ffe9c2;text-shadow:0 0 18px rgba(255,220,160,.25)}
-#liveTicket .boothbtn{color:var(--gold,#d9b77a)}
-#liveTicket>p{color:var(--muted);text-align:left}
-#liveTicket .ad{color:var(--lamp);opacity:.9}
-#liveTicket .pcard b{color:#ffe9c2}
-[data-theme=locadora] #liveTicket h2{color:#ff4fa3;text-shadow:0 0 10px rgba(255,79,163,.6)}
-[data-theme=locadora] #liveTicket .pcard b{color:#5ee6ff}
-[data-theme=marquise] #liveTicket h2{color:#ffe7a6}
-
-/* Em cartaz: cartazes empilhados (um sobre o outro) em qualquer tela; a rolagem é só para cima e para baixo */
+/* Em cartaz: painel de ingresso igual aos demais, com os cartazes empilhados dentro */
 #liveTicket .pgrid{grid-template-columns:minmax(0,1fr);justify-items:center;gap:18px}
 #liveTicket .pgrid .pcard{width:min(100%,190px)}
 @media (orientation:landscape) and (max-height:500px){
@@ -396,3 +383,7 @@ html[data-theme] #liveTicket::before,html[data-theme] #liveTicket::after{display
 @media (orientation:landscape) and (max-height:500px){ .home-card:has(>.brand.gone){padding-top:34px} }
 @media (min-width:900px){ .home-card:has(>.brand.gone){padding-top:30px} }
 @media (orientation:landscape) and (max-height:500px){ .home-card:has(>.brand.gone){padding-top:44px} }
+
+/* Em cartaz: título e ícone ficam fixos; só a lista de cartazes rola, cortando logo abaixo do título e antes da borda inferior */
+#liveTicket{overflow:hidden!important}
+#liveTicket .pgrid{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;padding:6px 6px 2px;margin:0 -6px;touch-action:pan-y}
