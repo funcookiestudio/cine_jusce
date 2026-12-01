@@ -556,6 +556,7 @@ function onRoomShown(code) {
   loadRoomMovie(code);
   if (ctx && typeof role !== 'undefined' && role === 'host') {
     hbCtx = { ...ctx, room: code, name: '' };
+    try { localStorage.setItem('cine-sala-host', JSON.stringify({ code, list: ctx.list, token: ctx.token, tmdb_id: ctx.tmdb_id, hostName: ctx.hostName, ts: Date.now() })); } catch (_) {}
     beat();
     clearInterval(hbTimer);
     hbTimer = setInterval(beat, 25000);
@@ -711,7 +712,10 @@ async function shareList() {
 }
 
 /* ---------- início ---------- */
-window.CineCatalog = { open: openList, onRoomShown, _api: api };
+// Volta como anfitrião: recupera de qual lista e filme era a sala
+function resume(r) { if (r && r.list) ctx = { list: r.list, token: r.token, tmdb_id: r.tmdb_id, hostName: r.hostName }; }
+window.CineCatalog = { open: openList, onRoomShown, resume, _api: api };
+if (typeof hostRejoin !== 'undefined' && hostRejoin) resume(hostRejoin); // a página abriu pelo link da própria sala
 renderHome();
 setupFlip();
 setupDeck();

@@ -1016,12 +1016,21 @@ function log(txt, cls='', from=''){
 const countTxt = () => conns.length ? (conns.length + 1) + ' na sala' : 'Aguardando amigos';
 
 /* ---------------- ANFITRIÃO ---------------- */
-async function startHost(){
+/* Quem abriu a sala volta a ser anfitrião nela (mesmo aparelho, até 12 h depois) */
+const HOST_KEY = 'cine-sala-host';
+function savedHostRoom(){ try { const r = JSON.parse(localStorage.getItem(HOST_KEY) || 'null'); return r && r.code && Date.now() - r.ts < 12 * 3600e3 ? r : null; } catch (_) { return null; } }
+function rememberHostRoom(code){ const o = savedHostRoom(); try { localStorage.setItem(HOST_KEY, JSON.stringify(o && o.code === code ? { ...o, ts: Date.now() } : { code, ts: Date.now() })); } catch (_) {} }
+let hostRejoin = null;
+async function startHost(want, n = 0){
   role = 'host';
-  const code = genCode();
+  const code = want || genCode();
   peer = new Peer(PREFIX + code, { config: await getIceConfig() });
   peer.on('error', e => {
-    if (e.type === 'unavailable-id') return startHost();
+    if (e.type === 'unavailable-id'){
+      // Voltando à própria sala: o código antigo pode demorar alguns segundos para ser liberado
+      if (want && n < 12){ try { peer.destroy(); } catch(_){} return setTimeout(() => startHost(want, n + 1), 2500); }
+      return startHost();
+    }
     if (e.type === 'peer-unavailable') return;
     if (NET_ERRORS.includes(e.type)) return onServerTrouble();
     setStatus('Erro: ' + e.type);
@@ -1029,6 +1038,7 @@ async function startHost(){
   keepSignaling(peer);
   peer.on('call', onCall);
   peer.on('open', () => {
+    rememberHostRoom(code);
     showRoom(code);
     $('lockRow').classList.remove('hidden');
     if (canShareScreen){
@@ -1261,18 +1271,32 @@ async function startGuest(code){
   if (code.length < 6) return;
   peer = new Peer(undefined, { config: await getIceConfig() });
   keepSignaling(peer);
+  let tries = 0, retryTimer, joinHost = () => {};
   peer.on('error', e => {
     if (e.type === 'peer-unavailable' && myConn && myConn.open) return; // outro convidado sumiu
     if (NET_ERRORS.includes(e.type)) return onServerTrouble();
-    setStatus(e.type === 'peer-unavailable' ? 'Sala não encontrada' : 'Erro: ' + e.type);
-    if (e.type === 'peer-unavailable') showEmpty('Sala não encontrada', 'Confira o código com quem te convidou.');
+    if (e.type === 'peer-unavailable'){
+      // A sala pode ainda não ter aberto: fica esperando e tenta de novo sozinho (cerca de 2 minutos)
+      if (++tries <= 30){
+        setStatus('Aguardando…', false);
+        showEmpty('Já vai começar', 'A sala ainda não abriu. Assim que o anfitrião entrar, você entra junto.');
+        clearTimeout(retryTimer); retryTimer = setTimeout(() => { if (role === 'guest') joinHost(); }, 4000);
+      } else {
+        setStatus('Sala não encontrada', false);
+        showEmpty('Sala não encontrada', 'O anfitrião não chegou. Confira o código com quem te convidou e tente de novo.');
+      }
+      return;
+    }
+    setStatus('Erro: ' + e.type);
   });
   peer.on('call', onCall);
   peer.on('open', () => {
     showRoom(code);
     showEmpty('Entrando na sala…');
+    joinHost = () => {
     myConn = peer.connect(PREFIX + code, { reliable: true, metadata: { name: myName } });
     myConn.on('open', () => {
+      tries = 0; clearTimeout(retryTimer);
       setStatus('Na sala', true);
       showEmpty('Você está na sala', 'O filme aparece aqui assim que o anfitrião compartilhar.');
     });
@@ -1297,6 +1321,8 @@ async function startGuest(code){
       [...people.keys()].forEach(removePerson);
       showEmpty('A sala foi encerrada', 'O anfitrião saiu. Toque em “Sair” para voltar ao início e criar ou entrar em outra sala.');
     });
+    };
+    joinHost();
   });
 }
 
@@ -1346,11 +1372,11 @@ function enter(kind){
   curtainTimer = setTimeout(() => {
     if (!$('home').classList.contains('hidden')){ setCurtain('framed'); toast('Não foi possível conectar. Tente de novo.'); role = null; try { peer && peer.destroy(); } catch(_){} }
   }, 15000);
-  setTimeout(() => kind === 'host' ? startHost() : startGuest(code), transMs());
+  setTimeout(() => kind === 'host' ? startHost(hostRejoin && hostRejoin.code) : startGuest(code), transMs());
 }
 $('btnHost').onclick = () => enter('host');
-$('btnJoin').onclick = () => enter('guest');
-$('codeIn').addEventListener('keydown', e => e.key === 'Enter' && enter('guest'));
+$('btnJoin').onclick = () => enter(hostRejoin ? 'host' : 'guest');
+$('codeIn').addEventListener('keydown', e => e.key === 'Enter' && enter(hostRejoin ? 'host' : 'guest'));
 
 /* Perfil */
 let pendingEnter = null;
@@ -1502,6 +1528,16 @@ if (location.hash.length > 1){
   $('joinAd').textContent = 'CONVITE · ESPECIAL';
   $('joinTitle').textContent = 'VIP';
   $('joinText').textContent = 'Você foi convidado. Seu código já está aqui, é só entrar.';
+  const mine = savedHostRoom();
+  if (mine && mine.code === $('codeIn').value){
+    // O link é da sala que este aparelho abriu: volta como anfitrião, não como convidado
+    hostRejoin = mine;
+    if (window.CineCatalog && CineCatalog.resume) CineCatalog.resume(mine);
+    $('joinAd').textContent = 'ANFITRIÃO';
+    $('joinTitle').textContent = 'Sua sala';
+    $('joinText').textContent = 'Você abriu esta sala. Toque para reabrir como anfitrião.';
+    $('btnJoin').textContent = 'Reabrir';
+  }
 }
 applyTheme(theme());
 // A cortina (ou a transição do tema) abre ao carregar a página
