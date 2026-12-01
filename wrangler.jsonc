@@ -7,5 +7,13 @@
   "assets": {
     "directory": ".",
     "binding": "ASSETS"
-  }
+  },
+  // Banco D1 do catálogo (listas e filmes dos grupos).
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "cine-jusce-db",
+      "database_id": "4523519a-06ac-4b77-a46d-334ad2021a79"
+    }
+  ]
 }
