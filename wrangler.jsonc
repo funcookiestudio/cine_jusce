@@ -8,6 +8,8 @@
     "directory": ".",
     "binding": "ASSETS"
   },
+  // Logs do Worker (ligados no painel; ficam aqui para um deploy pelo GitHub não desligar).
+  "observability": { "logs": { "enabled": true, "head_sampling_rate": 1, "invocation_logs": true, "persist": true } },
   // Banco D1 do catálogo (listas e filmes dos grupos).
   "d1_databases": [
     {

@@ -435,6 +435,7 @@ export default {
       try {
         return await api(request, env, url, origin);
       } catch (e) {
+        if (!e.status || e.status >= 500) console.error('api', request.method, url.pathname, e && (e.stack || e.message || e)); // aparece nos logs do Cloudflare
         return json({ error: e.status === 404 ? 'Não encontrado.' : 'Erro no servidor. Tente de novo.' }, e.status || 500, origin);
       }
     }
