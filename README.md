@@ -86,3 +86,9 @@ Coloque `TMDB_API_KEY=...` em `.dev.vars` (já ignorado pelo git).
 Este produto usa a API do TMDB, mas não é endossado nem certificado pelo TMDB.
 
 FUN🍪COOKIE STUDIO
+
+## App instalável (PWA)
+
+O site pode ser instalado na tela inicial (Chrome/Android: "Instalar app"; iPhone: Compartilhar → "Adicionar à Tela de Início").
+Arquivos: `manifest.webmanifest`, `sw.js` (service worker: rede primeiro, cache só offline; nunca guarda `/api` nem `/turn-credentials`) e `icons/`.
+Ao mudar arquivos do site, não é preciso mexer no `sw.js`: ele busca sempre a versão nova quando há rede.
