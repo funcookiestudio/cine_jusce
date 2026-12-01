@@ -54,6 +54,7 @@ const SVG = {
   people: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14.2c2.6.1 4.5 1.9 4.5 5"/>',
   film:   '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>',
   filter: '<path d="M3 5h18l-7 8.5V19l-4-2v-3.5z"/>',
+  pencil: '<path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="M14.5 6l3.5 3.5"/>',
   search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
   share:  '<path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 13v6h14v-6"/>',
   booth:  '<rect x="8" y="2.5" width="8" height="3.5" rx="1"/><path d="M6 21V8.5h12V21M3.5 21h17"/><path d="M9 15.5v-3a3 3 0 0 1 6 0v3z"/><path d="M9 18.5h6"/>',
@@ -190,6 +191,18 @@ function renderHome() {
     if (document.hidden || (cat && !cat.classList.contains('hidden')) || (room && !room.classList.contains('hidden'))) return;
     loadHome();
   }, 20000);
+}
+
+// O título (— APRESENTA — / Cine Jusce / frase) só aparece ao abrir o app e nas transições; depois some e libera espaço aos cards
+let brandTimer = 0;
+function showBrand(ms) {
+  const b = document.querySelector('#home .brand'); if (!b) return;
+  clearTimeout(brandTimer);
+  b.classList.remove('gone'); void b.offsetWidth; b.classList.remove('fade');
+  brandTimer = setTimeout(() => {
+    b.classList.add('fade');
+    brandTimer = setTimeout(() => b.classList.add('gone'), 500);
+  }, ms || 3000);
 }
 
 // A bilheteria é um cartão que gira: o desenho da cabine na frente, os ingressos atrás
@@ -332,6 +345,7 @@ function closeList() {
   history.replaceState(null, '', location.pathname);
   cur = null; token = '';
   renderHome();
+  showBrand(2400); // voltar ao início é uma transição
 }
 
 async function refresh() {
@@ -356,8 +370,7 @@ function render() {
   };
   const fbtn = h('button', { class: 'ibtn', type: 'button', id: 'btnFilter', 'aria-label': 'Filtros e ordem', 'aria-expanded': 'false', 'aria-controls': 'fpanel' }, icon('filter'), h('i', { class: 'pip' }));
   fbtn.onclick = () => toggleFilters();
-  const form = h('form', { class: 'cat-search', role: 'search' }, fbtn, search,
-    h('button', { class: 'ibtn lamp', type: 'submit', 'aria-label': 'Buscar' }, icon('search')));
+  const form = h('form', { class: 'cat-search', role: 'search' }, search, fbtn); // Enter busca; o filtro fica à direita
   form.onsubmit = e => {
     e.preventDefault();
     query = search.value.trim();
@@ -384,7 +397,8 @@ function renderHead() {
   const stat = (name, v, label) => h('span', { title: v + ' ' + label, 'aria-label': v + ' ' + label }, icon(name), String(v));
   $id('catHead').replaceChildren(
     h('button', { class: 'ibtn', onclick: closeList, 'aria-label': 'Voltar para o início', title: 'Voltar' }, icon('back')),
-    h('div', { class: 'cat-title' }, h('h2', {}, cur.name),
+    h('div', { class: 'cat-title' }, h('div', { class: 'cat-name' }, h('h2', {}, cur.name),
+        h('button', { class: 'pen', type: 'button', onclick: renameList, 'aria-label': 'Editar o nome da lista', title: 'Editar o nome' }, icon('pencil'))),
       h('div', { class: 'cat-meta' }, stat('people', n, n === 1 ? 'pessoa' : 'pessoas'), stat('film', f, f === 1 ? 'filme' : 'filmes'))),
     h('button', { class: 'ibtn lamp', onclick: shareList, 'aria-label': 'Convidar amigos', title: 'Convidar' }, icon('share')));
 }
@@ -449,6 +463,19 @@ function renderLive() {
 }
 
 // O criador muda o nome da própria sala (também dá pelo botão "Nome" dentro da sala)
+async function renameList() {
+  const v = await askForm({
+    title: 'Nome da lista', text: 'Todos os amigos da lista veem o novo nome.',
+    fields: [{ name: 'name', label: 'Nome da lista', value: cur.name, max: 40 }], submit: 'Salvar',
+    onSubmit: async f => { await api('/api/lists/' + cur.code, { method: 'PATCH', body: { name: f.name } }); },
+  });
+  if (!v) return;
+  cur.name = v.name.trim();
+  const s = savedLists().find(x => x.code === cur.code);
+  if (s) saveList({ ...s, name: cur.name });
+  say('Nome da lista salvo'); renderHead();
+}
+
 async function renameRoom(r) {
   const v = await askForm({
     title: 'Nome da sala', text: 'Os amigos da lista veem esse nome na carta da sala. Deixe vazio para usar o nome padrão.',
@@ -658,6 +685,7 @@ window.CineCatalog = { open: openList, onRoomShown, _api: api };
 renderHome();
 setupFlip();
 setupDeck();
+showBrand(3200);
 let back = '';
 try { back = sessionStorage.getItem('cine-voltar') || ''; sessionStorage.removeItem('cine-voltar'); } catch (_) {}
 const param = new URLSearchParams(location.search).get('lista') || (location.hash.length > 1 ? '' : back);

@@ -293,6 +293,14 @@ async function api(request, env, url, origin) {
   const me = await authMember(request, env, code);
   if (!me) return fail(401, 'Entre na lista primeiro.');
 
+  if (!sub && method === 'PATCH') { // qualquer membro pode renomear a lista
+    const b = await request.json().catch(() => null);
+    const name = cleanName(b && b.name, 40);
+    if (!name) return fail(400, 'Dê um nome para a lista.');
+    await env.DB.prepare('UPDATE lists SET name = ? WHERE code = ?').bind(name, code).run();
+    return json({ ok: true, name }, 200, origin);
+  }
+
   if (!sub && method === 'GET') {
     const now = Date.now();
     await env.DB.prepare('DELETE FROM rooms WHERE updated_at < ?').bind(now - 3600000).run(); // faxina

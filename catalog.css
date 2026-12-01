@@ -328,3 +328,71 @@
   #liveTicket .pgrid{grid-template-columns:minmax(0,1fr);justify-items:center;gap:14px}
   #liveTicket .pgrid .pcard{width:min(100%,130px)}
 }
+
+/* ---------- Celular deitado: ingressos em fila vertical que "encaixam" no meio, alinhados aos cartões laterais ---------- */
+@media (orientation:landscape) and (max-height:500px){
+  .home-card>.hint,.home-card>.rewind{display:none!important}   /* sem o nome do estúdio: mais altura para os cards */
+  .deck{gap:0}                                                  /* cartões encostados: os recortes redondos das bordas fecham o círculo */
+  .face.back{overflow:hidden}
+  #panelBox .tickets{height:100%;min-height:0!important;display:flex;flex-direction:column;gap:6px;overflow-y:auto;overscroll-behavior-y:contain;
+    scroll-snap-type:y mandatory;scrollbar-width:none;padding:0}
+  #panelBox .tickets::-webkit-scrollbar{display:none}
+  #panelBox .tickets::before,#panelBox .tickets::after{content:"";flex:0 0 calc(16% - 6px)}
+  #panelBox .tickets>.ticket{flex:0 0 68%;height:68%;min-height:0;scroll-snap-align:center;scroll-snap-stop:always;
+    padding:8px 16px;gap:5px;justify-content:center;overflow:hidden}
+}
+@media (orientation:landscape) and (max-height:420px){
+  #panelBox .tickets>.ticket .ad,#panelBox .tickets>.ticket>p{display:none}
+  #panelBox .tickets>.ticket h2{font-size:18px}
+  #panelBox .tickets>.ticket .btn,#panelBox .tickets>.ticket input.code{min-height:38px}
+}
+
+/* nome da lista com lápis; filtro à direita da busca */
+.cat-name{display:flex;align-items:center;gap:6px;min-width:0}
+.cat-name h2{min-width:0}
+.pen{flex:none;width:30px;height:30px;border-radius:50%;border:0;background:transparent;color:var(--muted);display:grid;place-items:center;padding:0}
+.pen:hover{color:#ffe9c2;background:rgba(242,227,198,.12)}
+.pen svg{width:17px;height:17px}
+.fpanel{left:auto;right:0}
+
+/* sem barras de rolagem visíveis em nenhuma tela (a rolagem continua funcionando) */
+*{scrollbar-width:none;-ms-overflow-style:none}
+*::-webkit-scrollbar{display:none;width:0;height:0}
+
+/* Em cartaz: são os próprios cartazes sobre o fundo da tela, sem painel de ingresso por trás */
+html[data-theme] #liveTicket{background:transparent!important;box-shadow:none!important;-webkit-mask:none!important;mask:none!important;
+  border:0!important;border-radius:0!important;padding:2px 4px 6px!important;color:var(--ticket)!important;text-align:left}
+html[data-theme] #liveTicket::before,html[data-theme] #liveTicket::after{display:none!important}
+#liveTicket h2{color:#ffe9c2;text-shadow:0 0 18px rgba(255,220,160,.25)}
+#liveTicket .boothbtn{color:var(--gold,#d9b77a)}
+#liveTicket>p{color:var(--muted);text-align:left}
+#liveTicket .ad{color:var(--lamp);opacity:.9}
+#liveTicket .pcard b{color:#ffe9c2}
+[data-theme=locadora] #liveTicket h2{color:#ff4fa3;text-shadow:0 0 10px rgba(255,79,163,.6)}
+[data-theme=locadora] #liveTicket .pcard b{color:#5ee6ff}
+[data-theme=marquise] #liveTicket h2{color:#ffe7a6}
+
+/* Em cartaz: cartazes empilhados (um sobre o outro) em qualquer tela; a rolagem é só para cima e para baixo */
+#liveTicket .pgrid{grid-template-columns:minmax(0,1fr);justify-items:center;gap:18px}
+#liveTicket .pgrid .pcard{width:min(100%,190px)}
+@media (orientation:landscape) and (max-height:500px){
+  #liveTicket .pgrid .pcard{width:min(100%,130px)}
+}
+
+/* Título da entrada: só ao abrir o app e nas transições */
+#home .brand{transition:opacity .45s ease}
+#home .brand.fade{opacity:0;pointer-events:none}
+#home .brand.gone{display:none!important}
+@media (prefers-reduced-motion:reduce){#home .brand{transition:none}}
+
+/* as linhas do grid da tela inicial não dependem de o título estar visível */
+.home-card>.brand{grid-row:1}
+.home-card>.deck-wrap{grid-row:2}
+.home-card>.hint{grid-row:3}
+.home-card>.rewind{grid-row:4}
+
+/* sem o título, os cards começam abaixo do botão de perfil (ele fica no canto de cima) */
+@media (max-width:899.98px) and (orientation:portrait){ .home-card:has(>.brand.gone){padding-top:46px} }
+@media (orientation:landscape) and (max-height:500px){ .home-card:has(>.brand.gone){padding-top:34px} }
+@media (min-width:900px){ .home-card:has(>.brand.gone){padding-top:30px} }
+@media (orientation:landscape) and (max-height:500px){ .home-card:has(>.brand.gone){padding-top:44px} }
