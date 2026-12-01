@@ -244,6 +244,16 @@ async function api(request, env, url, origin) {
   let m = /^\/api\/movie\/(\d{1,9})$/.exec(path);
   if (m && method === 'GET') return json(await movieDetails(env, m[1]), 200, origin);
 
+  // Qual filme passa numa sala (quem tem o código da sala vê o filme na tela de espera)
+  m = /^\/api\/rooms\/([A-Za-z0-9]{4,10})$/.exec(path);
+  if (m && method === 'GET') {
+    const r = await env.DB.prepare(
+      `SELECT r.tmdb_id, r.name, (SELECT name FROM members WHERE id = r.host_id) AS host_name FROM rooms r WHERE r.room_code = ?`
+    ).bind(m[1].toUpperCase()).first();
+    if (!r) return fail(404, 'Sala não encontrada.');
+    return json({ tmdb_id: r.tmdb_id, name: r.name || null, host_name: r.host_name || null }, 200, origin);
+  }
+
   // Criar lista
   if (path === '/api/lists' && method === 'POST') {
     const b = await readBody(request);

@@ -982,6 +982,9 @@ function showRoom(code){
 }
 function showEmpty(title, text){
   $('empty').classList.remove('hidden');
+  // Com o filme carregado, "sala pronta" some e dá lugar à capa e às informações
+  $('empty').classList.toggle('ready', title === 'Sala pronta' || title === 'Você está na sala');
+  $('empty').classList.toggle('guest', title === 'Você está na sala');
   $('emptyTitle').textContent = title; $('emptyText').textContent = text || '';
   $('btnRetry').classList.add('hidden');
 }

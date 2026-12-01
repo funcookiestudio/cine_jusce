@@ -510,34 +510,47 @@ function beat() {
   const people = peopleNow();
   api('/api/lists/' + hbCtx.list + '/rooms/' + hbCtx.room, { method: 'PUT', token: hbCtx.token, body: { tmdb_id: hbCtx.tmdb_id, people } }).catch(() => {});
 }
-// O criador da sala muda o nome dela por um botão no topo da sala
-function setupRoomName() {
-  const top = document.querySelector('#room .top');
-  if (!top || !hbCtx) return;
-  let b = $id('btnRoomName');
-  if (!b) {
-    b = h('button', { class: 'chip', id: 'btnRoomName', 'aria-label': 'Mudar o nome da sala', style: 'max-width:46vw' });
-    top.insertBefore(b, $id('btnCopy').nextSibling);
+// Filme da sala: "Sessão · nome do filme" no topo e capa + informações do TMDB dentro da tela do vídeo
+let roomMovieFor = '';
+async function loadRoomMovie(code, tries = 0) {
+  roomMovieFor = code;
+  try {
+    let id = (ctx && typeof role !== 'undefined' && role === 'host') ? ctx.tmdb_id : null;
+    if (!id) id = (await api('/api/rooms/' + code, { auth: false })).tmdb_id;
+    const d = await api('/api/movie/' + id, { auth: false });
+    if (roomMovieFor === code) paintRoomMovie(d);
+  } catch (_) {
+    if (tries < 4 && roomMovieFor === code) setTimeout(() => loadRoomMovie(code, tries + 1), 2500);
   }
-  const paint = () => b.replaceChildren(h('small', {}, 'Nome'), h('b', { style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500' }, hbCtx.name || 'Sala de ' + (hbCtx.hostName || 'você')), ' ✎');
-  paint();
-  b.onclick = async () => {
-    const v = await askForm({
-      title: 'Nome da sala', text: 'Os amigos da lista veem esse nome na carta da sala. Deixe como está para usar o nome padrão.',
-      fields: [{ name: 'name', label: 'Nome', value: hbCtx.name || 'Sala de ' + (hbCtx.hostName || 'você'), max: 40 }], submit: 'Salvar',
-      onSubmit: async f => { await api('/api/lists/' + hbCtx.list + '/rooms/' + hbCtx.room, { method: 'PUT', token: hbCtx.token, body: { tmdb_id: hbCtx.tmdb_id, people: peopleNow(), name: f.name } }); },
-    });
-    if (v) { hbCtx.name = v.name === 'Sala de ' + (hbCtx.hostName || 'você') ? '' : v.name; paint(); say('Nome da sala salvo'); }
-  };
+}
+function paintRoomMovie(d) {
+  const top = document.querySelector('#room .top');
+  if (top) {
+    let chip = $id('roomMovie');
+    if (!chip) { chip = h('div', { class: 'chip rmovie', id: 'roomMovie' }); top.insertBefore(chip, $id('btnCopy').nextSibling); }
+    chip.replaceChildren(h('small', {}, 'Sessão'), h('b', {}, d.title + (d.year ? ' (' + d.year + ')' : '')));
+  }
+  const empty = $id('empty'); if (!empty) return;
+  const row = (k, v) => v ? h('div', {}, h('b', {}, k), v) : null;
+  let box = $id('movieInfo');
+  if (!box) { box = h('div', { class: 'minfo', id: 'movieInfo' }); empty.insertBefore(box, empty.firstChild); }
+  box.replaceChildren(
+    h('div', { class: 'poster' }, d.poster ? h('img', { src: posterUrl(d.poster, 'w342'), alt: '' }) : null),
+    h('div', { class: 'meta' }, h('h3', {}, d.title),
+      h('small', {}, [d.year, runtimeTxt(d.runtime), d.genres].filter(Boolean).join(' · ')),
+      h('div', { class: 'facts' }, row('Direção', d.director), row('Elenco', d.cast),
+        d.trailer ? h('div', {}, h('b', {}, 'Trailer'), h('a', { href: 'https://www.youtube.com/watch?v=' + encodeURIComponent(d.trailer), target: '_blank', rel: 'noopener' }, 'Assistir no YouTube')) : null),
+      h('p', { class: 'over' }, d.overview || 'Sem sinopse.')));
+  empty.classList.add('has-movie');
 }
 const peopleNow = () => typeof conns !== 'undefined' ? conns.length + 1 : 1;
 function onRoomShown(code) {
   hideCatalog();
   try { const back = cur ? cur.code : ctx ? ctx.list : backList; if (back) sessionStorage.setItem('cine-voltar', back); } catch (_) {}
+  loadRoomMovie(code);
   if (ctx && typeof role !== 'undefined' && role === 'host') {
     hbCtx = { ...ctx, room: code, name: '' };
     beat();
-    setupRoomName();
     clearInterval(hbTimer);
     hbTimer = setInterval(beat, 25000);
   }
