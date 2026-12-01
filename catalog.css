@@ -437,3 +437,11 @@
 #listsTicket .row{flex-wrap:wrap;gap:8px}
 #listsTicket .row .btn{flex:1 1 120px;min-width:0;padding-inline:12px;white-space:nowrap}
 #listsTicket .lrows{align-content:start;grid-auto-rows:max-content}
+#listsTicket .row .btn{flex:1 1 150px;white-space:normal;line-height:1.15;min-height:48px;overflow-wrap:anywhere}
+#listsTicket .row .btn{flex:1 1 max-content;min-width:max-content;max-width:100%}
+@media (orientation:landscape) and (max-height:500px),(max-width:340px){#listsTicket .row .btn{font-size:13px;padding-inline:8px;min-height:40px}#listsTicket .row{gap:6px}}
+@media (orientation:landscape) and (max-height:500px){#listsTicket .row{flex-wrap:nowrap}#listsTicket .row .btn{flex:1 1 0;min-width:0;min-height:38px;padding:4px 6px;font-size:12px;line-height:1.1;white-space:normal;text-align:center}}
+.manage .chk{display:flex;gap:8px;align-items:center;margin:8px 0}
+.manage .mrow{display:flex;gap:8px;align-items:center;margin:6px 0}
+.manage .mrow span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.ts-box{margin:8px 0;min-height:65px}

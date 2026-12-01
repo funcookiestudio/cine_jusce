@@ -35,8 +35,17 @@ function saveList(entry) {
 function forgetList(code) { lsSet(LS_LISTS, JSON.stringify(savedLists().filter(x => x.code !== code))); }
 
 let token = '';
+// Identificador anônimo deste aparelho: serve só para o bloqueio de quem foi expulso
+function deviceId() {
+  let d = ls('cine-device');
+  if (!/^[a-f0-9]{32}$/.test(d)) {
+    d = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+    lsSet('cine-device', d);
+  }
+  return d;
+}
 async function api(path, opts = {}) {
-  const headers = { ...(opts.body ? { 'Content-Type': 'application/json' } : {}) };
+  const headers = { 'X-Device': deviceId(), ...(opts.body ? { 'Content-Type': 'application/json' } : {}) };
   const tk = opts.token || token;
   if (opts.auth !== false && tk) headers.Authorization = 'Bearer ' + tk;
   let r;
@@ -84,7 +93,7 @@ function openModal(content, onClose) {
 }
 
 // Formulário simples: devolve os valores digitados, ou null se cancelou
-function askForm({ title, text, fields, submit, onSubmit }) {
+function askForm({ title, text, fields, submit, onSubmit, extra, afterOpen }) {
   return new Promise(resolve => {
     const err = h('div', { class: 'err', role: 'alert' });
     const inputs = fields.map(f => h('input', {
@@ -95,7 +104,7 @@ function askForm({ title, text, fields, submit, onSubmit }) {
     let done = false;
     const form = h('form', {},
       h('h3', {}, title), text ? h('p', {}, text) : null,
-      fields.map((f, i) => h('label', {}, f.label, inputs[i])), err,
+      fields.map((f, i) => h('label', {}, f.label, inputs[i])), extra || null, err,
       h('div', { class: 'actions' },
         h('button', { class: 'cbtn', type: 'button', onclick: () => modal.close() }, 'Cancelar'), send));
     form.onsubmit = async e => {
@@ -108,7 +117,7 @@ function askForm({ title, text, fields, submit, onSubmit }) {
       catch (ex) { err.textContent = ex.message; send.disabled = false; }
     };
     const modal = openModal(form, () => { if (!done) resolve(null); });
-    setTimeout(() => inputs[0] && inputs[0].focus(), 30);
+    setTimeout(() => { if (afterOpen) afterOpen(); if (inputs[0]) inputs[0].focus(); }, 30);
   });
 }
 
@@ -254,8 +263,27 @@ function joinLive(r, entry) {
   enter('guest');
 }
 
+// Verificação anti-robô (Cloudflare Turnstile): só aparece se o servidor tiver a chave configurada
+let tsKey;
+async function turnstileKey() {
+  if (tsKey !== undefined) return tsKey;
+  try { tsKey = (await api('/api/config', { auth: false })).turnstile_site_key || null; } catch (_) { tsKey = null; }
+  return tsKey;
+}
+function loadTurnstile() {
+  return new Promise(res => {
+    if (window.turnstile) return res();
+    const sc = h('script', { src: 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit', async: '' });
+    sc.onload = () => res(); sc.onerror = () => res();
+    document.head.append(sc);
+  });
+}
+
 async function createListFlow() {
   let created;
+  const key = await turnstileKey();
+  let tsToken = '', tsBox = null;
+  if (key) { await loadTurnstile(); tsBox = h('div', { class: 'ts-box' }); }
   await askForm({
     title: 'Criar lista', text: 'Dê um nome para o grupo. Depois é só mandar o link para os amigos.',
     fields: [
@@ -263,16 +291,26 @@ async function createListFlow() {
       { name: 'member_name', label: 'Seu nome', value: savedName(), max: 24 },
     ],
     submit: 'Criar',
-    onSubmit: async v => { created = await api('/api/lists', { method: 'POST', auth: false, body: v }); },
+    extra: tsBox,
+    afterOpen: () => { if (tsBox && window.turnstile) window.turnstile.render(tsBox, { sitekey: key, callback: t => { tsToken = t; }, 'expired-callback': () => { tsToken = ''; } }); },
+    onSubmit: async v => {
+      if (key && !tsToken) throw new Error('Confirme que você não é um robô.');
+      created = await api('/api/lists', { method: 'POST', auth: false, body: { ...v, turnstile: tsToken } });
+    },
   });
   if (created) afterJoin(created);
 }
 
-async function joinCodeFlow(prefillCode) {
+async function joinCodeFlow(prefillCode, invite) {
   const code = typeof prefillCode === 'string' ? prefillCode : '';
+  invite = typeof invite === 'string' ? invite : '';
   let joined;
   let preview = null;
-  if (code) { try { preview = await api('/api/lists/' + code + '/preview', { auth: false }); } catch (e) { say(e.message); return; } }
+  if (code) { try { preview = await api('/api/lists/' + code + '/preview' + (invite ? '?invite=' + encodeURIComponent(invite) : ''), { auth: false }); } catch (e) { say(e.message); return; } }
+  if (preview && preview.invite_required && !preview.invite_ok) {
+    say(invite ? 'Esse convite já foi usado ou venceu. Peça um novo ao dono da lista.' : 'Essa lista é só por convite. Peça o link ao dono da lista.');
+    return;
+  }
   await askForm({
     title: preview ? 'Entrar em "' + preview.name + '"' : 'Entrar em uma lista',
     text: preview ? preview.members + (preview.members === 1 ? ' pessoa está' : ' pessoas estão') + ' nessa lista. Escolha como quer aparecer.' : 'Digite o código da lista que seu amigo mandou.',
@@ -281,7 +319,7 @@ async function joinCodeFlow(prefillCode) {
       { name: 'name', label: 'Seu nome', value: savedName(), max: 24 },
     ],
     submit: 'Entrar',
-    onSubmit: async v => { joined = await api('/api/lists/' + (code || v.code.toUpperCase()) + '/join', { method: 'POST', auth: false, body: { name: v.name } }); },
+    onSubmit: async v => { joined = await api('/api/lists/' + (code || v.code.toUpperCase()) + '/join', { method: 'POST', auth: false, body: { name: v.name, invite } }); },
   });
   if (joined) afterJoin(joined);
 }
@@ -396,7 +434,8 @@ function renderHead() {
       pushOn(cur.code)
         ? h('button', { class: 'ibtn bell on', onclick: togglePush, 'aria-pressed': 'true', 'aria-label': 'Avisos de sala ligados. Tocar para desligar', title: 'Avisos ligados' }, icon('bell'), h('i', { class: 'pip' }))
         : h('button', { class: 'ibtn bell', onclick: togglePush, 'aria-pressed': 'false', 'aria-label': 'Ligar avisos quando um amigo abrir uma sala', title: 'Avisar quando abrirem uma sala' }, icon('bell')),
-      h('button', { class: 'ibtn lamp', onclick: shareList, 'aria-label': 'Convidar amigos', title: 'Convidar' }, icon('share'))));
+      isOwner() ? h('button', { class: 'ibtn', onclick: manageList, 'aria-label': 'Gerenciar a lista', title: 'Gerenciar' }, icon('people')) : null,
+      isOwner() ? h('button', { class: 'ibtn lamp', onclick: shareList, 'aria-label': 'Convidar amigos', title: 'Convidar' }, icon('share')) : null));
 }
 
 /* ---------- avisos (notificação push) ---------- */
@@ -777,14 +816,51 @@ async function showDetail(m, listed) {
 const voteTxt = m => (m.my_vote ? '★ Quero ver' : '☆ Quero ver') + (m.votes ? ' (' + m.votes + ')' : '');
 
 /* ---------- compartilhar ---------- */
+const isOwner = () => !!(cur && cur.me && cur.owner_id && cur.owner_id === cur.me.id);
+
+// Gera um convite de uso único (vale 24 h) e entrega o link
 async function shareList() {
-  const link = location.origin + location.pathname + '?lista=' + cur.code;
+  let inv;
+  try { inv = await api('/api/lists/' + cur.code + '/invites', { method: 'POST', body: {} }); }
+  catch (e) { say(e.message); return; }
+  const link = location.origin + location.pathname + '?lista=' + cur.code + '&convite=' + inv.invite;
   if (navigator.share && matchMedia('(pointer:coarse)').matches) {
-    try { await navigator.share({ title: 'Cine Jusce', text: 'Entre na lista "' + cur.name + '" no Cine Jusce:', url: link }); } catch (_) {}
+    try { await navigator.share({ title: 'Cine Jusce', text: 'Entre na lista "' + cur.name + '" no Cine Jusce (link de uso único):', url: link }); } catch (_) {}
     return;
   }
-  try { await navigator.clipboard.writeText(link); say('Link da lista copiado'); }
-  catch (_) { prompt('Copie o link da lista:', link); }
+  try { await navigator.clipboard.writeText(link); say('Convite copiado. Vale para 1 pessoa, por 24 horas.'); }
+  catch (_) { prompt('Copie o convite (1 pessoa, 24 horas):', link); }
+}
+
+// Painel do dono: só por convite, remover e bloquear
+function manageList() {
+  const box = h('div', { class: 'manage' });
+  const draw = () => {
+    const others = cur.members.filter(m => m.id !== cur.owner_id);
+    const only = h('input', { type: 'checkbox' });
+    only.checked = !!cur.require_invite;
+    only.onchange = async () => {
+      try { await api('/api/lists/' + cur.code, { method: 'PATCH', body: { require_invite: only.checked } }); cur.require_invite = only.checked ? 1 : 0; }
+      catch (e) { only.checked = !only.checked; say(e.message); }
+    };
+    box.replaceChildren(
+      h('h3', {}, 'Gerenciar lista'),
+      h('label', { class: 'chk' }, only, ' Só entra quem tiver convite'),
+      h('p', {}, 'Cada convite vale para uma pessoa e vence em 24 horas.'),
+      others.length ? others.map(m => h('div', { class: 'mrow' }, h('span', {}, m.name),
+        h('button', { class: 'cbtn', type: 'button', onclick: () => kick(m, false) }, 'Remover'),
+        h('button', { class: 'cbtn', type: 'button', onclick: () => kick(m, true) }, 'Bloquear'))) : h('p', {}, 'Ninguém além de você, por enquanto.'),
+      h('div', { class: 'actions' }, h('button', { class: 'cbtn', type: 'button', onclick: () => modal.close() }, 'Fechar')));
+  };
+  const kick = async (m, block) => {
+    if (!confirm((block ? 'Bloquear ' : 'Remover ') + m.name + '?' + (block ? ' Esse aparelho não poderá voltar.' : ''))) return;
+    try {
+      await api('/api/lists/' + cur.code + '/members/' + m.id, { method: 'DELETE', body: { block } });
+      cur.members = cur.members.filter(x => x.id !== m.id); renderHead(); draw();
+    } catch (e) { say(e.message); }
+  };
+  const modal = openModal(box);
+  draw();
 }
 
 /* ---------- início ---------- */
@@ -803,6 +879,8 @@ const param = new URLSearchParams(location.search).get('lista') || (location.has
 if (param && !(location.hash.length > 1)) {
   const code = param.toUpperCase();
   const s = savedLists().find(x => x.code === code);
-  if (s) openList(s); else if (/^[A-Z2-9]{8}$/.test(code)) joinCodeFlow(code);
+  const inv = new URLSearchParams(location.search).get('convite') || '';
+  if (inv) history.replaceState(null, '', location.pathname + '?lista=' + code);
+  if (s) openList(s); else if (/^[A-Z2-9]{8}$/.test(code)) joinCodeFlow(code, inv);
 }
 })();

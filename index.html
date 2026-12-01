@@ -410,6 +410,9 @@ dialog.sheet.peek::backdrop{background:transparent}
 .mute[aria-pressed=true]{background:var(--red)}
 .mute[aria-pressed=true] .x{display:inline}
 .mute[aria-pressed=true] .wave{display:none}
+.person .kick{grid-column:auto;min-height:32px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:transparent;color:inherit;font:inherit;font-size:13px;cursor:pointer}
+.person.entry{grid-template-columns:1fr auto auto}
+.person.entry .name{grid-column:auto}
 .person input[type=range]{grid-column:1/-1;width:100%;height:28px;margin:0;accent-color:var(--lamp)}
 .person.self{grid-template-columns:1fr}
 .person.self .name{color:var(--muted);font-weight:400}
@@ -594,6 +597,15 @@ dialog.sheet.peek::backdrop{background:transparent}
           <span>Trancar a sala<small>Ninguém novo entra, nem com o link.</small></span>
           <input type="checkbox" id="lockIn" role="switch">
         </label>
+        <label class="switch lockrow hidden" id="approveRow">
+          <span>Aprovar quem entra<small>Você decide quem passa da porta.</small></span>
+          <input type="checkbox" id="approveIn" role="switch" checked>
+        </label>
+        <label class="switch lockrow" id="privRow">
+          <span>Ocultar meu IP<small>Usa o servidor da sala como ponte. Vale na próxima sala.</small></span>
+          <input type="checkbox" id="privIn" role="switch">
+        </label>
+        <div id="pending"></div>
         <div class="person film hidden" id="filmRow">
           <div class="who"><span class="avatar"></span><span class="name">Filme</span></div>
           <span class="pct" id="filmPct">100%</span>
@@ -694,7 +706,23 @@ const ICE_CONFIG = { iceServers: [
   ...EXTRA_TURN
 ]};
 let icePromise = null;
-function getIceConfig(){
+// Aparelho anônimo (mesmo id do catálogo): serve só para o bloqueio por sala
+function deviceId(){
+  let d = pref('cine-device');
+  if (!/^[a-f0-9]{32}$/.test(d)){
+    d = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
+    setPref('cine-device', d);
+  }
+  return d;
+}
+// Sala privada: tudo passa pelo servidor TURN, ninguém vê o IP do outro
+const privateMode = () => pref('cine-privado') === '1';
+async function getIceConfig(){
+  const c = await getIceBase();
+  const hasTurn = c.iceServers.some(s => [].concat(s.urls).some(u => /^turns?:/.test(u)));
+  return privateMode() && hasTurn ? { ...c, iceTransportPolicy: 'relay' } : c;
+}
+function getIceBase(){
   if (!icePromise) icePromise = (async () => {
     if (!TURN_CREDENTIALS_URL) return ICE_CONFIG;
     try{
@@ -1040,7 +1068,7 @@ async function startHost(want, n = 0){
   peer.on('open', () => {
     rememberHostRoom(code);
     showRoom(code);
-    $('lockRow').classList.remove('hidden');
+    $('lockRow').classList.remove('hidden'); $('approveRow').classList.remove('hidden');
     if (canShareScreen){
       $('btnShare').classList.remove('hidden');
       $('btnQuality').classList.remove('hidden'); updateQualityBtn();
@@ -1056,27 +1084,38 @@ async function startHost(want, n = 0){
       conn.on('open', () => { conn.send({ t: 'locked' }); setTimeout(() => conn.close(), 400); });
       return;
     }
-    conns.push(conn);
-    // O nome vem de quem conectou e é fixado aqui: mensagens repassadas usam
-    // este nome, nunca o que vier dentro da mensagem (evita se passar por outro).
     const name = cleanName(conn.metadata && conn.metadata.name);
-    conn.cineName = name;
-    conn.on('open', () => {
-      // Lista de quem já está na sala: o novato liga para todos (voz em malha)
+    const dev = /^[a-f0-9]{32}$/.test((conn.metadata && conn.metadata.dev) || '') ? conn.metadata.dev : '';
+    if (dev && blockedDevs.has(dev)){
+      conn.on('open', () => { conn.send({ t: 'denied', why: 'blocked' }); setTimeout(() => conn.close(), 400); });
+      return;
+    }
+    conn.cineName = name; conn.cineDev = dev; conn.admitted = false;
+    conns.push(conn);
+    const admit = () => {
+      if (conn.admitted || !conn.open) return;
+      conn.admitted = true;
       const roster = [{ id: peer.id, name: myName }].concat(
-        conns.filter(c => c !== conn && c.open).map(c => ({ id: c.peer, name: c.cineName }))
+        conns.filter(c => c !== conn && c.open && c.admitted).map(c => ({ id: c.peer, name: c.cineName }))
       );
+      conn.send({ t: 'welcome' });
       conn.send({ t: 'roster', peers: roster });
       if (paused) conn.send({ t: 'pause', on: true, name: pausedBy });
       relay({ t: 'join', id: conn.peer, name }, conn);
-      person(conn.peer, name);
+      const p = person(conn.peer, name);
+      addKick(p, conn);
       setStatus(countTxt(), true);
       log(name + ' entrou', 'sys');
       if (stream) callScreen(conn.peer);
       watchDrop(conn.peerConnection, () => conn.close());
+    };
+    conn.on('open', () => {
+      if (!$('approveIn').checked){ admit(); return; }
+      conn.send({ t: 'wait' });
+      askEntry(conn, admit);
     });
     conn.on('data', d => {
-      if (!d || typeof d !== 'object') return;
+      if (!d || typeof d !== 'object' || !conn.admitted) return;
       if (d.t === 'chat'){
         const msg = cleanMsg(d.msg); if (!msg) return;
         const m = { t: 'chat', msg, name };
@@ -1090,6 +1129,8 @@ async function startHost(want, n = 0){
     });
     conn.on('close', () => {
       conns = conns.filter(c => c !== conn);
+      dropEntry(conn);
+      if (!conn.admitted) return;
       screenCalls = screenCalls.filter(c => { if (c.peer !== conn.peer) return true; try { c.close(); } catch(_){} return false; });
       retuneVideo(); // sobrou banda: os outros recebem mais qualidade
       removePerson(conn.peer);
@@ -1099,7 +1140,38 @@ async function startHost(want, n = 0){
     });
   });
 }
-function relay(d, from){ conns.forEach(c => c !== from && c.open && c.send(d)); }
+function relay(d, from){ conns.forEach(c => c !== from && c.open && c.admitted && c.send(d)); }
+
+/* Porta da sala: fila de aprovação, remover e bloquear (o bloqueio vale só enquanto a sala existir) */
+const blockedDevs = new Set();
+const entryRows = new Map();
+function askEntry(conn, admit){
+  const row = document.createElement('div'); row.className = 'person entry';
+  const nm = document.createElement('span'); nm.className = 'name'; nm.textContent = conn.cineName + ' quer entrar';
+  const ok = document.createElement('button'); ok.type = 'button'; ok.className = 'kick'; ok.textContent = 'Aceitar';
+  const no = document.createElement('button'); no.type = 'button'; no.className = 'kick'; no.textContent = 'Recusar';
+  ok.onclick = () => { dropEntry(conn); admit(); };
+  no.onclick = () => { dropEntry(conn); try { conn.send({ t: 'denied', why: 'refused' }); } catch(_){} setTimeout(() => conn.close(), 400); };
+  row.append(nm, ok, no);
+  $('pending').append(row); entryRows.set(conn, row);
+  log(conn.cineName + ' quer entrar', 'sys'); toast(conn.cineName + ' quer entrar');
+  showTab('people');
+}
+function dropEntry(conn){ const r = entryRows.get(conn); if (r){ r.remove(); entryRows.delete(conn); } }
+function addKick(p, conn){
+  if (p.row.querySelector('.kick')) return;
+  const mk = (txt, block) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'kick'; b.textContent = txt;
+    b.onclick = () => {
+      if (!confirm((block ? 'Bloquear ' : 'Remover ') + conn.cineName + '?')) return;
+      if (block && conn.cineDev) blockedDevs.add(conn.cineDev);
+      try { conn.send({ t: 'denied', why: block ? 'blocked' : 'removed' }); } catch(_){}
+      setTimeout(() => conn.close(), 400);
+    };
+    return b;
+  };
+  p.row.append(mk('Remover', false), mk('Bloquear', true));
+}
 
 /* Banda do anfitrião: cada convidado recebe uma cópia do vídeo, então o upload
    se multiplica. Com mais gente, cada cópia fica um pouco mais leve. */
@@ -1294,14 +1366,22 @@ async function startGuest(code){
     showRoom(code);
     showEmpty('Entrando na sala…');
     joinHost = () => {
-    myConn = peer.connect(PREFIX + code, { reliable: true, metadata: { name: myName } });
+    myConn = peer.connect(PREFIX + code, { reliable: true, metadata: { name: myName, dev: deviceId() } });
     myConn.on('open', () => {
       tries = 0; clearTimeout(retryTimer);
-      setStatus('Na sala', true);
-      showEmpty('Você está na sala', 'O filme aparece aqui assim que o anfitrião compartilhar.');
+      setStatus('Aguardando…', false);
+      showEmpty('Aguardando o anfitrião', 'Assim que ele deixar você entrar, o filme aparece aqui.');
     });
     myConn.on('data', d => {
-      if (d.t === 'locked'){
+      if (d.t === 'wait'){ setStatus('Aguardando…', false); showEmpty('Aguardando o anfitrião', 'Assim que ele deixar você entrar, o filme aparece aqui.'); }
+      else if (d.t === 'welcome'){ setStatus('Na sala', true); showEmpty('Você está na sala', 'O filme aparece aqui assim que o anfitrião compartilhar.'); }
+      else if (d.t === 'denied'){
+        lockedOut = true; setStatus('Fora da sala', false);
+        const m = { refused: ['Entrada recusada', 'O anfitrião não liberou sua entrada.'], removed: ['Você saiu da sala', 'O anfitrião removeu você desta sala.'], blocked: ['Entrada bloqueada', 'O anfitrião bloqueou este aparelho nesta sala.'] }[d.why] || ['Fora da sala', 'Você não pode entrar nesta sala.'];
+        showEmpty(m[0], m[1]);
+        [...people.keys()].forEach(removePerson);
+      }
+      else if (d.t === 'locked'){
         lockedOut = true;
         setStatus('Sala trancada', false);
         showEmpty('Sala trancada', 'Quem criou a sala trancou a entrada. Peça para destrancar e tente de novo.');
@@ -1451,6 +1531,8 @@ $('btnShare').onclick = shareScreen;
 $('btnStop').onclick = stopShare;
 $('btnQuality').onclick = () => setQuality(quality === 1080 ? 720 : 1080);
 $('btnPause').onclick = togglePause;
+$('privIn').checked = privateMode();
+$('privIn').onchange = () => { setPref('cine-privado', $('privIn').checked ? '1' : '0'); toast($('privIn').checked ? 'IP oculto na próxima sala' : 'IP normal na próxima sala'); };
 $('lockIn').onchange = () => {
   roomLocked = $('lockIn').checked;
   log(roomLocked ? 'Sala trancada: ninguém novo entra' : 'Sala destrancada', 'sys');
@@ -1498,6 +1580,7 @@ setupMuteBtn($('filmMute'), 'filme', muted => { $('video').muted = muted; });
 $('tabChat').onclick = () => showTab('chat');
 $('tabPeople').onclick = () => showTab('people');
 $('btnCopy').onclick = async () => {
+  if (role !== 'host'){ toast('Só o anfitrião envia convites'); return; }
   const link = location.origin + location.pathname + '#' + $('roomCode').textContent;
   if (navigator.share && matchMedia('(pointer:coarse)').matches){
     try { await navigator.share({ title: 'Cine Jusce', text: 'Vem assistir comigo no Cine Jusce:', url: link }); } catch(_){}

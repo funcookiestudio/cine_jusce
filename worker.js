@@ -80,6 +80,8 @@ const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // 32 letras/números, se
 const HEX = '0123456789abcdef';
 const MAX_MOVIES = 300;   // por lista
 const MAX_MEMBERS = 30;   // por lista
+const MAX_ROOMS_PER_HOST = 3;   // salas abertas ao mesmo tempo por anfitrião
+const INVITE_TTL = 24 * 3600e3; // convite de uso único vale 24 h
 const ROOM_TTL = 60000;   // sala some da lista se o anfitrião ficar 60 s sem avisar
 
 // Tabelas criadas na primeira chamada (CREATE IF NOT EXISTS), sem passo manual.
@@ -152,6 +154,31 @@ const SCHEMA = [
      public_key TEXT NOT NULL,
      private_jwk TEXT NOT NULL
    )`,
+  // Convites de uso único (guardamos só o hash do convite)
+  `CREATE TABLE IF NOT EXISTS invites (
+     token_hash TEXT PRIMARY KEY,
+     list_code TEXT NOT NULL,
+     created_by TEXT NOT NULL,
+     created_at INTEGER NOT NULL,
+     expires_at INTEGER NOT NULL,
+     used_by TEXT,
+     used_at INTEGER
+   )`,
+  `CREATE INDEX IF NOT EXISTS idx_invites_list ON invites(list_code)`,
+  // Bloqueados: valem para o aparelho (hash do identificador do aparelho), sem guardar quem é a pessoa
+  `CREATE TABLE IF NOT EXISTS bans (
+     list_code TEXT NOT NULL,
+     device TEXT NOT NULL,
+     at INTEGER NOT NULL,
+     PRIMARY KEY (list_code, device)
+   )`,
+  // Contagem de usos por janela de tempo (limite de uso); a chave é um hash, nunca o IP puro
+  `CREATE TABLE IF NOT EXISTS hits (
+     k TEXT NOT NULL,
+     w INTEGER NOT NULL,
+     n INTEGER NOT NULL,
+     PRIMARY KEY (k, w)
+   )`,
 ];
 let schemaReady = null;
 function ensureSchema(db) {
@@ -161,6 +188,12 @@ function ensureSchema(db) {
       // Bancos criados antes do nome da sala não têm a coluna "name"
       const cols = await db.prepare('PRAGMA table_info(rooms)').all();
       if (!cols.results.some(c => c.name === 'name')) await db.prepare('ALTER TABLE rooms ADD COLUMN name TEXT').run();
+      // Dono da lista e "só com convite". Listas antigas continuam abertas (require_invite = 0) até o dono ligar.
+      const lcols = await db.prepare('PRAGMA table_info(lists)').all();
+      if (!lcols.results.some(c => c.name === 'owner_id')) await db.prepare('ALTER TABLE lists ADD COLUMN owner_id TEXT').run();
+      if (!lcols.results.some(c => c.name === 'require_invite')) await db.prepare('ALTER TABLE lists ADD COLUMN require_invite INTEGER NOT NULL DEFAULT 0').run();
+      const mcols = await db.prepare('PRAGMA table_info(members)').all();
+      if (!mcols.results.some(c => c.name === 'device')) await db.prepare('ALTER TABLE members ADD COLUMN device TEXT').run();
     })().catch(e => { schemaReady = null; throw e; });
   }
   return schemaReady;
@@ -193,12 +226,58 @@ async function authMember(request, env, code) {
   return { id: row.id, name: row.name };
 }
 
-async function newMember(env, code, name) {
+async function newMember(env, code, name, device) {
   const id = rand(12, 'abcdefghijklmnopqrstuvwxyz0123456789');
   const secret = rand(32, HEX);
-  await env.DB.prepare('INSERT INTO members (id, list_code, name, token_hash, created_at) VALUES (?, ?, ?, ?, ?)')
-    .bind(id, code, name, await sha256(secret), Date.now()).run();
+  await env.DB.prepare('INSERT INTO members (id, list_code, name, token_hash, created_at, device) VALUES (?, ?, ?, ?, ?, ?)')
+    .bind(id, code, name, await sha256(secret), Date.now(), device || null).run();
   return { id, name, token: id + '.' + secret };
+}
+
+// Identificador do aparelho (aleatório, criado no próprio aparelho). Só o hash é guardado.
+async function deviceOf(request) {
+  const d = (request.headers.get('X-Device') || '').trim();
+  return /^[a-f0-9]{16,64}$/.test(d) ? sha256('dev:' + d) : null;
+}
+
+// Dono: quem criou a lista; em listas antigas, o primeiro membro.
+async function ownerOf(env, list) {
+  if (list.owner_id) return list.owner_id;
+  const r = await env.DB.prepare('SELECT id FROM members WHERE list_code = ? ORDER BY created_at LIMIT 1').bind(list.code).first();
+  return r ? r.id : null;
+}
+
+/* ---- Limite de uso ----
+   Criação e entrada contam no banco (vale para todas as instâncias do Worker). Para consultas leves
+   (busca, filmes) há uma contagem na memória, sem custo, que segura abusos grosseiros. */
+const clientIp = request => request.headers.get('CF-Connecting-IP') || '0';
+async function allow(env, request, name, max, seconds) {
+  const win = Math.floor(Date.now() / (seconds * 1000));
+  const k = (await sha256(name + '|' + clientIp(request) + '|' + (env.RL_SALT || 'cj'))).slice(0, 24);
+  const r = await env.DB.prepare(
+    'INSERT INTO hits (k, w, n) VALUES (?, ?, 1) ON CONFLICT(k, w) DO UPDATE SET n = n + 1 RETURNING n'
+  ).bind(k, win).first();
+  if (Math.random() < 0.02) await env.DB.prepare('DELETE FROM hits WHERE w < ?').bind(win - 2 * Math.ceil(86400 / seconds)).run().catch(() => {});
+  return r.n <= max;
+}
+const memHits = new Map();
+function allowLight(request, name, max, seconds) {
+  const win = Math.floor(Date.now() / (seconds * 1000)), k = name + '|' + clientIp(request);
+  const cur = memHits.get(k);
+  if (!cur || cur.w !== win) { if (memHits.size > 5000) memHits.clear(); memHits.set(k, { w: win, n: 1 }); return true; }
+  return ++cur.n <= max;
+}
+
+// Verificação "não sou robô" (Cloudflare Turnstile). Só exige quando TURNSTILE_SECRET está configurado.
+async function turnstileOk(env, request, token) {
+  if (!env.TURNSTILE_SECRET) return true;
+  if (!token || typeof token !== 'string' || token.length > 2048) return false;
+  try {
+    const body = new URLSearchParams({ secret: env.TURNSTILE_SECRET, response: token, remoteip: clientIp(request) });
+    const r = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body });
+    const d = await r.json();
+    return !!d.success;
+  } catch (_) { return false; }
 }
 
 /* ---- TMDB ---- */
@@ -294,6 +373,12 @@ async function notifyRoom(env, { code, listName, host, movieTitle, roomCode }) {
   if (dead.length) await env.DB.batch(dead.map(e => env.DB.prepare('DELETE FROM push_subs WHERE endpoint = ?').bind(e)));
 }
 
+async function findInvite(env, code, invite) {
+  if (!/^[a-z0-9]{20}$/.test(invite)) return null;
+  return env.DB.prepare('SELECT token_hash FROM invites WHERE token_hash = ? AND list_code = ? AND used_at IS NULL AND expires_at > ?')
+    .bind(await sha256('inv:' + invite), code, Date.now()).first();
+}
+
 async function api(request, env, url, origin, ctx) {
   const path = url.pathname;
   const method = request.method;
@@ -307,19 +392,27 @@ async function api(request, env, url, origin, ctx) {
     return json({ key: (await vapidKeys(env.DB)).publicKey }, 200, origin);
   }
 
+  // Configuração pública do app (chave pública da verificação anti-robô, se houver)
+  if (path === '/api/config' && method === 'GET') return json({ turnstile_site_key: env.TURNSTILE_SITE_KEY || null }, 200, origin);
+
   // Busca no TMDB
   if (path === '/api/search' && method === 'GET') {
+    if (!allowLight(request, 'search', 60, 60)) return fail(429, 'Muitas buscas. Espere um instante.');
     const q = cleanName(url.searchParams.get('q'), 100);
     if (q.length < 2) return json([], 200, origin);
     const d = await tmdb(env, '/search/movie', { language: 'pt-BR', query: q, include_adult: 'false', page: '1' });
     return json((d.results || []).slice(0, 20).map(shortMovie), 200, origin);
   }
   let m = /^\/api\/movie\/(\d{1,9})$/.exec(path);
-  if (m && method === 'GET') return json(await movieDetails(env, m[1]), 200, origin);
+  if (m && method === 'GET') {
+    if (!allowLight(request, 'movie', 90, 60)) return fail(429, 'Muitas consultas. Espere um instante.');
+    return json(await movieDetails(env, m[1]), 200, origin);
+  }
 
   // Qual filme passa numa sala (quem tem o código da sala vê o filme na tela de espera)
   m = /^\/api\/rooms\/([A-Za-z0-9]{4,10})$/.exec(path);
   if (m && method === 'GET') {
+    if (!allowLight(request, 'room', 60, 60)) return fail(429, 'Muitas consultas. Espere um instante.');
     const r = await env.DB.prepare(
       `SELECT r.tmdb_id, r.name, (SELECT name FROM members WHERE id = r.host_id) AS host_name FROM rooms r WHERE r.room_code = ?`
     ).bind(m[1].toUpperCase()).first();
@@ -333,6 +426,8 @@ async function api(request, env, url, origin, ctx) {
     const name = cleanName(b && b.name, 40);
     const me = cleanName(b && b.member_name, 24);
     if (!name || !me) return fail(400, 'Informe o nome da lista e o seu nome.');
+    if (!await allow(env, request, 'create-list', 5, 3600)) return fail(429, 'Muitas listas criadas por aqui. Tente mais tarde.');
+    if (!await turnstileOk(env, request, b && b.turnstile)) return fail(403, 'Confirme que você não é um robô e tente de novo.');
     let code;
     for (let i = 0; i < 5; i++) {
       code = rand(8, CODE_CHARS);
@@ -341,47 +436,114 @@ async function api(request, env, url, origin, ctx) {
       code = null;
     }
     if (!code) return fail(500, 'Tente de novo.');
-    await env.DB.prepare('INSERT INTO lists (code, name, created_at) VALUES (?, ?, ?)').bind(code, name, Date.now()).run();
-    const member = await newMember(env, code, me);
-    return json({ code, name, member }, 201, origin);
+    await env.DB.prepare('INSERT INTO lists (code, name, created_at, require_invite) VALUES (?, ?, ?, 1)').bind(code, name, Date.now()).run();
+    const member = await newMember(env, code, me, await deviceOf(request));
+    await env.DB.prepare('UPDATE lists SET owner_id = ? WHERE code = ?').bind(member.id, code).run();
+    return json({ code, name, member, owner: true }, 201, origin);
   }
 
-  m = /^\/api\/lists\/([A-Z2-9]{8})(?:\/(preview|join|movies|rooms|push)(?:\/([A-Za-z0-9]{1,9})(?:\/(vote))?)?)?$/.exec(path);
+  m = /^\/api\/lists\/([A-Z2-9]{8})(?:\/(preview|join|movies|rooms|push|invites|members)(?:\/([A-Za-z0-9]{1,12})(?:\/(vote))?)?)?$/.exec(path);
   if (!m || !validCode(m[1])) return fail(404, 'não encontrado');
   const [, code, sub, seg, action] = m;
   const movieId = sub === 'movies' && /^\d{1,9}$/.test(seg || '') ? seg : null;
   const roomCode = sub === 'rooms' && /^[A-Z0-9]{6}$/.test(seg || '') ? seg : null;
-  if (seg && !movieId && !roomCode) return fail(404, 'não encontrado');
+  const memberId = sub === 'members' && /^[a-z0-9]{12}$/.test(seg || '') ? seg : null;
+  if (seg && !movieId && !roomCode && !memberId) return fail(404, 'não encontrado');
 
-  const list = await env.DB.prepare('SELECT code, name FROM lists WHERE code = ?').bind(code).first();
+  const list = await env.DB.prepare('SELECT code, name, owner_id, require_invite FROM lists WHERE code = ?').bind(code).first();
   if (!list) return fail(404, 'Lista não encontrada.');
 
   // Prévia (sem login): o nome da lista, para quem recebe o convite
   if (sub === 'preview' && method === 'GET') {
+    if (!allowLight(request, 'preview', 60, 60)) return fail(429, 'Muitas consultas. Espere um instante.');
     const c = await env.DB.prepare('SELECT COUNT(*) AS n FROM members WHERE list_code = ?').bind(code).first();
-    return json({ code, name: list.name, members: c.n }, 200, origin);
+    const inv = url.searchParams.get('invite');
+    const invite_ok = !list.require_invite || (inv ? !!(await findInvite(env, code, inv)) : false);
+    return json({ code, name: list.name, members: c.n, invite_required: !!list.require_invite, invite_ok }, 200, origin);
   }
 
-  // Entrar na lista (quem tem o código)
+  // Entrar na lista: com o código (listas abertas) ou com um convite de uso único
   if (sub === 'join' && method === 'POST') {
     const b = await readBody(request);
     const me = cleanName(b && b.name, 24);
     if (!me) return fail(400, 'Informe o seu nome.');
+    if (!await allow(env, request, 'join', 20, 3600)) return fail(429, 'Muitas tentativas. Tente mais tarde.');
+    const device = await deviceOf(request);
+    if (device && await env.DB.prepare('SELECT 1 FROM bans WHERE list_code = ? AND device = ?').bind(code, device).first())
+      return fail(403, 'Você não pode entrar nesta lista.');
+    let inviteHash = null;
+    if (list.require_invite) {
+      const inv = b && typeof b.invite === 'string' ? b.invite : '';
+      const row = inv ? await findInvite(env, code, inv) : null;
+      if (!row) return fail(403, 'Esse convite não vale mais. Peça um novo link a quem criou a lista.');
+      // reserva o convite de forma atômica: só uma pessoa consegue usá-lo
+      const claim = await env.DB.prepare('UPDATE invites SET used_at = ?, used_by = ? WHERE token_hash = ? AND used_at IS NULL')
+        .bind(Date.now(), 'pendente', row.token_hash).run();
+      if (!claim.meta.changes) return fail(403, 'Esse convite já foi usado. Peça um novo link a quem criou a lista.');
+      inviteHash = row.token_hash;
+    }
     const c = await env.DB.prepare('SELECT COUNT(*) AS n FROM members WHERE list_code = ?').bind(code).first();
-    if (c.n >= MAX_MEMBERS) return fail(403, 'A lista está cheia.');
-    return json({ code, name: list.name, member: await newMember(env, code, me) }, 201, origin);
+    if (c.n >= MAX_MEMBERS) {
+      if (inviteHash) await env.DB.prepare('UPDATE invites SET used_at = NULL, used_by = NULL WHERE token_hash = ?').bind(inviteHash).run();
+      return fail(403, 'A lista está cheia.');
+    }
+    const member = await newMember(env, code, me, device);
+    if (inviteHash) await env.DB.prepare('UPDATE invites SET used_by = ? WHERE token_hash = ?').bind(member.id, inviteHash).run();
+    return json({ code, name: list.name, member }, 201, origin);
   }
 
   // Daqui para baixo, só membros da lista
   const me = await authMember(request, env, code);
   if (!me) return fail(401, 'Entre na lista primeiro.');
 
-  if (!sub && method === 'PATCH') { // qualquer membro pode renomear a lista
+  const owner = await ownerOf(env, list);
+  const isOwner = owner === me.id;
+  // Listas antigas ainda sem dono: grava quem é para não mudar depois
+  if (!list.owner_id && owner) await env.DB.prepare('UPDATE lists SET owner_id = ? WHERE code = ? AND owner_id IS NULL').bind(owner, code).run();
+
+  if (!sub && method === 'PATCH') {
     const b = await request.json().catch(() => null);
+    // "Só com convite" liga/desliga: só o dono
+    if (b && typeof b.require_invite === 'boolean') {
+      if (!isOwner) return fail(403, 'Só quem criou a lista pode mudar isso.');
+      await env.DB.prepare('UPDATE lists SET require_invite = ? WHERE code = ?').bind(b.require_invite ? 1 : 0, code).run();
+      return json({ ok: true, require_invite: b.require_invite ? 1 : 0 }, 200, origin);
+    }
+    // qualquer membro pode renomear a lista
     const name = cleanName(b && b.name, 40);
     if (!name) return fail(400, 'Dê um nome para a lista.');
     await env.DB.prepare('UPDATE lists SET name = ? WHERE code = ?').bind(name, code).run();
     return json({ ok: true, name }, 200, origin);
+  }
+
+  // Novo convite de uso único (só o dono)
+  if (sub === 'invites' && !seg && method === 'POST') {
+    if (!isOwner) return fail(403, 'Só quem criou a lista pode convidar.');
+    if (!await allow(env, request, 'invite', 30, 3600)) return fail(429, 'Muitos convites. Tente mais tarde.');
+    const invite = rand(20, 'abcdefghijklmnopqrstuvwxyz0123456789');
+    const now = Date.now();
+    await env.DB.prepare('INSERT INTO invites (token_hash, list_code, created_by, created_at, expires_at) VALUES (?, ?, ?, ?, ?)')
+      .bind(await sha256('inv:' + invite), code, me.id, now, now + INVITE_TTL).run();
+    await env.DB.prepare('DELETE FROM invites WHERE expires_at < ?').bind(now - 7 * 86400e3).run(); // faxina
+    return json({ invite, expires_at: now + INVITE_TTL }, 201, origin);
+  }
+
+  // Remover (e, se quiser, bloquear) alguém da lista (só o dono)
+  if (sub === 'members' && memberId && method === 'DELETE') {
+    if (!isOwner) return fail(403, 'Só quem criou a lista pode remover pessoas.');
+    if (memberId === owner) return fail(400, 'O dono não pode ser removido.');
+    const b = await readBody(request);
+    const target = await env.DB.prepare('SELECT id, device FROM members WHERE id = ? AND list_code = ?').bind(memberId, code).first();
+    if (!target) return fail(404, 'Pessoa não encontrada.');
+    const stmts = [
+      env.DB.prepare('DELETE FROM members WHERE id = ?').bind(memberId),
+      env.DB.prepare('DELETE FROM votes WHERE list_code = ? AND member_id = ?').bind(code, memberId),
+      env.DB.prepare('DELETE FROM rooms WHERE list_code = ? AND host_id = ?').bind(code, memberId),
+    ];
+    if (b && b.block && target.device)
+      stmts.push(env.DB.prepare('INSERT OR IGNORE INTO bans (list_code, device, at) VALUES (?, ?, ?)').bind(code, target.device, Date.now()));
+    await env.DB.batch(stmts);
+    return json({ ok: true, blocked: !!(b && b.block && target.device) }, 200, origin);
   }
 
   if (!sub && method === 'GET') {
@@ -404,7 +566,7 @@ async function api(request, env, url, origin, ctx) {
           WHERE r.list_code = ? AND r.updated_at > ? ORDER BY r.updated_at DESC`
       ).bind(code, now - ROOM_TTL).all(),
     ]);
-    return json({ code, name: list.name, me, members: members.results, movies: movies.results, rooms: rooms.results }, 200, origin);
+    return json({ code, name: list.name, me, owner_id: owner, require_invite: list.require_invite ? 1 : 0, members: members.results, movies: movies.results, rooms: rooms.results }, 200, origin);
   }
 
   // Adicionar filme (os dados vêm do TMDB, nunca do navegador)
@@ -496,6 +658,10 @@ async function api(request, env, url, origin, ctx) {
     const has = await env.DB.prepare('SELECT title FROM movies WHERE list_code = ? AND tmdb_id = ?').bind(code, id).first();
     if (!has) return fail(404, 'Filme não encontrado na lista.');
     const existed = await env.DB.prepare('SELECT 1 FROM rooms WHERE room_code = ?').bind(roomCode).first();
+    // Anfitrião com muitas salas abertas ao mesmo tempo: barra (renovar a própria sala continua valendo)
+    const open = await env.DB.prepare('SELECT COUNT(*) AS n FROM rooms WHERE host_id = ? AND updated_at > ? AND room_code != ?')
+      .bind(me.id, Date.now() - ROOM_TTL, roomCode).first();
+    if (open.n >= MAX_ROOMS_PER_HOST) return fail(429, 'Você já tem salas demais abertas. Feche alguma antes.');
     const r = await env.DB.prepare(
       `INSERT INTO rooms (room_code, list_code, tmdb_id, host_id, people, updated_at, name) VALUES (?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(room_code) DO UPDATE SET people = excluded.people, updated_at = excluded.updated_at,
@@ -532,8 +698,8 @@ export default {
         if (!allowedRequest(request, origins)) return new Response(null, { status: 403 });
         return new Response(null, { status: 204, headers: {
           'access-control-allow-origin': origin,
-          'access-control-allow-methods': 'GET, POST, PATCH, DELETE, OPTIONS',
-          'access-control-allow-headers': 'Authorization, Content-Type',
+          'access-control-allow-methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
+          'access-control-allow-headers': 'Authorization, Content-Type, X-Device',
           'access-control-max-age': '86400',
           'vary': 'Origin',
         } });
