@@ -115,19 +115,6 @@ function askForm({ title, text, fields, submit, onSubmit }) {
 let home = { loaded: false, lists: [], rooms: [] };   // lists: [{ entry, rooms, me }]
 let homeTimer = 0, backList = '';
 
-// Bilheteria: o ingresso de criar/entrar em lista entra junto dos ingressos da sala
-function renderBox() {
-  const host = $id('homeTicket');
-  if (!host || $id('listTicket')) return;
-  host.append(h('section', { class: 'ticket', id: 'listTicket' },
-    h('span', { class: 'ad' }, 'CATÁLOGO · DO GRUPO'),
-    h('h2', {}, 'Nossa lista'),
-    h('p', {}, 'Cada grupo monta a sua lista de filmes.'),
-    h('div', { class: 'row' },
-      h('button', { class: 'btn', onclick: createListFlow }, 'Criar lista'),
-      h('button', { class: 'btn ghost', onclick: () => joinCodeFlow() }, 'Tenho um código'))));
-}
-
 function renderPanels() {
   const saved = savedLists();
   const n = home.rooms.length;
@@ -167,7 +154,11 @@ function renderPanels() {
           return h('button', { class: 'btn lbtn', onclick: () => openSaved(s) },
             h('span', {}, s.name), h('small', { class: k ? 'live-now' : '' }, k ? '● ' + k : '›'));
         }))
-      : h('p', {}, 'Você ainda não está em nenhuma lista. Crie uma ou entre com um código na Bilheteria.'));
+      : h('p', {}, 'Você ainda não está em nenhuma lista. Crie uma ou entre com um código.'),
+    // criar e entrar em lista ficam aqui, no painel das listas
+    h('div', { class: 'row' },
+      h('button', { class: 'btn', onclick: createListFlow }, 'Criar lista'),
+      h('button', { class: 'btn ghost', onclick: () => joinCodeFlow() }, 'Tenho um código')));
 }
 
 async function loadHome() {
@@ -183,7 +174,6 @@ async function loadHome() {
 }
 
 function renderHome() {
-  renderBox();
   renderPanels();
   loadHome();
   clearInterval(homeTimer);
