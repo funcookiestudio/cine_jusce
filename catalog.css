@@ -231,7 +231,7 @@
   .deck-wrap{min-height:0;height:100%}
   .deck{height:100%;align-items:stretch}
   .dpanel{min-height:0}
-  .dpanel>.dside{min-height:0;overflow-y:auto;overscroll-behavior:contain}
+  .dpanel>.dside{min-height:0;overflow-y:auto;overscroll-behavior-y:contain}
   .flip,.flip-in{min-height:0}
   .face{min-height:0}
   .face.back{overflow-y:auto}
@@ -266,7 +266,7 @@
 .deck{flex:1 1 0;min-height:0;height:auto;align-items:stretch}
 .dots{flex:none;margin:0}
 .dpanel{min-height:0}
-.dpanel>.dside{min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.dpanel>.dside{min-height:0;overflow-y:auto;overscroll-behavior-y:contain}
 @media (min-width:900px){
   .deck{grid-template-rows:minmax(0,1fr)}
   .home-card{gap:14px}
@@ -287,7 +287,7 @@
 .dpanel>.flip{min-height:0}
 .flip-in{min-height:0;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
 .face{min-height:0}
-.face.back{overflow-y:auto;overscroll-behavior:contain}
+.face.back{overflow-y:auto;overscroll-behavior-y:contain}
 .face.back .tickets{min-height:100%}
 .booth{min-height:0!important;padding:12px 10px}
 .booth svg{min-height:0;max-height:100%}
@@ -302,4 +302,31 @@
   html[data-theme] #home{padding-top:max(12px,calc(env(safe-area-inset-top) + 6px));padding-bottom:max(8px,env(safe-area-inset-bottom))}
   html[data-theme] .brand .board{display:none!important}
   html[data-theme] .brand h1{margin-top:0}
+}
+
+/* o dedo sobre um card pode arrastar para o lado (troca de card) ou para cima/baixo (rolagem interna) */
+.deck,.dpanel,.dpanel *{touch-action:pan-x pan-y}
+
+/* celular em pé: cards um pouco mais baixos, com folga do título e do nome do estúdio */
+@media (max-width:899.98px) and (orientation:portrait){
+  .home-card{gap:clamp(16px,3.6vh,34px)}
+  .deck-wrap{padding-bottom:4px}
+}
+
+/* celular deitado: o título sai de baixo da faixa da cortina (28px) e o nome do estúdio ganha folga da borda de baixo */
+@media (max-height:700px){
+  html[data-theme=cortina] #home{padding-top:max(36px,calc(env(safe-area-inset-top) + 30px))}
+  html[data-theme] #home{padding-bottom:max(18px,calc(env(safe-area-inset-bottom) + 10px))}
+  html[data-theme=cortina] #home .profile-btn{top:max(34px,calc(env(safe-area-inset-top) + 28px))}
+}
+
+/* ---------- Celular deitado: os três cards inteiros lado a lado; em cartaz mostra os cartazes um sobre o outro ---------- */
+@media (orientation:landscape) and (max-height:500px){
+  .boothbtn{display:none}
+  .deck-wrap{width:100%;margin:0}
+  .deck{display:grid;grid-template-columns:3fr 4fr 3fr;grid-template-rows:minmax(0,1fr);gap:12px;overflow:visible;scroll-snap-type:none;padding:4px 0 8px}
+  .dpanel{flex:none;opacity:1!important;transform:none!important}
+  .pcover,.dots{display:none!important}
+  #liveTicket .pgrid{grid-template-columns:minmax(0,1fr);justify-items:center;gap:14px}
+  #liveTicket .pgrid .pcard{width:min(100%,130px)}
 }

@@ -202,7 +202,11 @@ function setBox(open) {
 function setupFlip() {
   const flip = $id('flip'); if (!flip) return;
   flip.querySelector('.front').onclick = () => setBox(true);
-  setBox(location.hash.length > 1); // quem chega por convite já vê os ingressos
+  // celular deitado: os ingressos já ficam à mostra, como nos outros cards (sem a cabine)
+  const land = matchMedia('(orientation: landscape) and (max-height: 500px)');
+  const sync = () => setBox(land.matches || location.hash.length > 1);
+  land.addEventListener('change', sync);
+  sync(); // quem chega por convite também já vê os ingressos
 }
 
 // Os três cartões: no celular deslizam de lado (os vizinhos aparecem 25%); no computador ficam lado a lado
@@ -211,7 +215,7 @@ function setupDeck() {
   if (!deck || !dots) return;
   const panels = [...deck.children];
   const names = ['Em cartaz', 'Bilheteria', 'Listas'];
-  const mq = matchMedia('(min-width: 900px)');
+  const mq = matchMedia('(min-width: 900px), (orientation: landscape) and (max-height: 500px)'); // PC e celular deitado: os três cards inteiros, sem carrossel
   let active = 1, raf = 0;
   const goTo = (i, smooth) => {
     const p = panels[i];
