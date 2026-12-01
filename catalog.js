@@ -24,6 +24,7 @@ const $id = id => document.getElementById(id);
 const say = t => { if (typeof toast === 'function') toast(t); };
 function ls(k) { try { return localStorage.getItem(k) || ''; } catch (_) { return ''; } }
 function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (_) {} }
+function savedName() { return ls('sessao-nome').trim().slice(0, 24); }
 
 function savedLists() { try { const a = JSON.parse(ls(LS_LISTS)); return Array.isArray(a) ? a : []; } catch (_) { return []; } }
 function saveList(entry) {
@@ -268,7 +269,7 @@ async function createListFlow() {
     title: 'Criar lista', text: 'Dê um nome para o grupo. Depois é só mandar o link para os amigos.',
     fields: [
       { name: 'name', label: 'Nome da lista', placeholder: 'Turma do Juscelino', max: 40 },
-      { name: 'member_name', label: 'Seu nome', value: myName(), max: 24 },
+      { name: 'member_name', label: 'Seu nome', value: savedName(), max: 24 },
     ],
     submit: 'Criar',
     onSubmit: async v => { created = await api('/api/lists', { method: 'POST', auth: false, body: v }); },
@@ -286,7 +287,7 @@ async function joinCodeFlow(prefillCode) {
     text: preview ? preview.members + (preview.members === 1 ? ' pessoa está' : ' pessoas estão') + ' nessa lista. Escolha como quer aparecer.' : 'Digite o código da lista que seu amigo mandou.',
     fields: [
       ...(preview ? [] : [{ name: 'code', label: 'Código da lista', placeholder: 'ABCD2345', max: 8, code: true }]),
-      { name: 'name', label: 'Seu nome', value: myName(), max: 24 },
+      { name: 'name', label: 'Seu nome', value: savedName(), max: 24 },
     ],
     submit: 'Entrar',
     onSubmit: async v => { joined = await api('/api/lists/' + (code || v.code.toUpperCase()) + '/join', { method: 'POST', auth: false, body: { name: v.name } }); },
@@ -295,7 +296,7 @@ async function joinCodeFlow(prefillCode) {
 }
 
 function afterJoin(r) {
-  if (!myName()) lsSet('sessao-nome', r.member.name);
+  if (!savedName()) lsSet('sessao-nome', r.member.name);
   saveList({ code: r.code, name: r.name, token: r.member.token });
   renderHome();
   openList({ code: r.code, name: r.name, token: r.member.token });
