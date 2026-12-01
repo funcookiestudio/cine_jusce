@@ -12,6 +12,11 @@
 //   TMDB_API_KEY        -> chave v3 da API do TMDB
 // Configure em: Workers & Pages > cine-jusce > Settings > Variables and Secrets (tipo Secret).
 // O banco D1 "cine-jusce-db" entra como binding DB (veja wrangler.jsonc).
+//
+// Avisos (Web Push): quando alguém abre uma sala, os outros membros da lista que ligaram os avisos
+// recebem uma notificação. As chaves VAPID são geradas aqui mesmo e guardadas no D1 (push.js).
+
+import { validEndpoint, vapidKeys, sendPush } from './push.js';
 
 // Sites que podem pedir credenciais (o próprio Worker e a cópia no GitHub Pages).
 const ALLOWED_ORIGINS = [
@@ -130,6 +135,23 @@ const SCHEMA = [
      name TEXT
    )`,
   `CREATE INDEX IF NOT EXISTS idx_rooms_list ON rooms(list_code)`,
+  // Avisos: um aparelho (endpoint) pode estar inscrito em várias listas
+  `CREATE TABLE IF NOT EXISTS push_subs (
+     endpoint TEXT NOT NULL,
+     list_code TEXT NOT NULL,
+     member_id TEXT NOT NULL,
+     p256dh TEXT NOT NULL,
+     auth TEXT NOT NULL,
+     created_at INTEGER NOT NULL,
+     PRIMARY KEY (endpoint, list_code)
+   )`,
+  `CREATE INDEX IF NOT EXISTS idx_push_list ON push_subs(list_code)`,
+  // Chaves VAPID do Worker (uma linha só)
+  `CREATE TABLE IF NOT EXISTS push_keys (
+     id INTEGER PRIMARY KEY CHECK (id = 1),
+     public_key TEXT NOT NULL,
+     private_jwk TEXT NOT NULL
+   )`,
 ];
 let schemaReady = null;
 function ensureSchema(db) {
@@ -250,13 +272,40 @@ async function movieDetails(env, id) {
   };
 }
 
-async function api(request, env, url, origin) {
+// Avisa os outros membros da lista que uma sala abriu (quem ligou os avisos). Roda depois da resposta.
+async function notifyRoom(env, { code, listName, host, movieTitle, roomCode }) {
+  const subs = await env.DB.prepare(
+    'SELECT endpoint, p256dh, auth FROM push_subs WHERE list_code = ? AND member_id != ?'
+  ).bind(code, host.id).all();
+  if (!subs.results.length) return;
+  const keys = await vapidKeys(env.DB);
+  const message = {
+    title: host.name + ' abriu uma sala',
+    body: movieTitle + ' · ' + listName,
+    url: './#' + roomCode,
+    tag: 'sala-' + roomCode,
+  };
+  const dead = [];
+  await Promise.all(subs.results.map(async s => {
+    try { if (!(await sendPush(keys, s, message))) dead.push(s.endpoint); }
+    catch (e) { console.error('push falhou', e && (e.message || e)); }
+  }));
+  // Inscrições que o navegador cancelou saem do banco
+  if (dead.length) await env.DB.batch(dead.map(e => env.DB.prepare('DELETE FROM push_subs WHERE endpoint = ?').bind(e)));
+}
+
+async function api(request, env, url, origin, ctx) {
   const path = url.pathname;
   const method = request.method;
   const fail = (status, error) => json({ error }, status, origin);
 
   if (!env.DB) return fail(503, 'banco indisponível');
   await ensureSchema(env.DB);
+
+  // Chave pública dos avisos (o navegador precisa dela para se inscrever)
+  if (path === '/api/push-key' && method === 'GET') {
+    return json({ key: (await vapidKeys(env.DB)).publicKey }, 200, origin);
+  }
 
   // Busca no TMDB
   if (path === '/api/search' && method === 'GET') {
@@ -297,7 +346,7 @@ async function api(request, env, url, origin) {
     return json({ code, name, member }, 201, origin);
   }
 
-  m = /^\/api\/lists\/([A-Z2-9]{8})(?:\/(preview|join|movies|rooms)(?:\/([A-Za-z0-9]{1,9})(?:\/(vote))?)?)?$/.exec(path);
+  m = /^\/api\/lists\/([A-Z2-9]{8})(?:\/(preview|join|movies|rooms|push)(?:\/([A-Za-z0-9]{1,9})(?:\/(vote))?)?)?$/.exec(path);
   if (!m || !validCode(m[1])) return fail(404, 'não encontrado');
   const [, code, sub, seg, action] = m;
   const movieId = sub === 'movies' && /^\d{1,9}$/.test(seg || '') ? seg : null;
@@ -415,6 +464,27 @@ async function api(request, env, url, origin) {
     return json({ votes: c.n, my_vote: b && b.on ? 1 : 0 }, 200, origin);
   }
 
+  // Avisos de sala: ligar (POST) e desligar (DELETE) neste aparelho, para esta lista
+  if (sub === 'push' && !seg && method === 'POST') {
+    const b = await readBody(request);
+    const endpoint = b && b.endpoint, keys = b && b.keys;
+    const p256dh = keys && keys.p256dh, authKey = keys && keys.auth;
+    if (!validEndpoint(endpoint) || typeof p256dh !== 'string' || typeof authKey !== 'string'
+        || !/^[A-Za-z0-9_-]{80,100}$/.test(p256dh) || !/^[A-Za-z0-9_-]{16,32}$/.test(authKey)) return fail(400, 'Inscrição inválida.');
+    await env.DB.prepare(
+      `INSERT INTO push_subs (endpoint, list_code, member_id, p256dh, auth, created_at) VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT(endpoint, list_code) DO UPDATE SET member_id = excluded.member_id, p256dh = excluded.p256dh, auth = excluded.auth`
+    ).bind(endpoint, code, me.id, p256dh, authKey, Date.now()).run();
+    return json({ ok: true }, 200, origin);
+  }
+  if (sub === 'push' && !seg && method === 'DELETE') {
+    const b = await readBody(request);
+    if (!b || typeof b.endpoint !== 'string') return fail(400, 'Inscrição inválida.');
+    await env.DB.prepare('DELETE FROM push_subs WHERE endpoint = ? AND list_code = ? AND member_id = ?')
+      .bind(b.endpoint, code, me.id).run();
+    return json({ ok: true }, 200, origin);
+  }
+
   // Fase 3: sala aberta (o anfitrião avisa que está no ar e quantas pessoas há)
   if (sub === 'rooms' && roomCode && method === 'PUT') {
     const b = await readBody(request);
@@ -423,8 +493,9 @@ async function api(request, env, url, origin) {
     // "name" é opcional: sem ele, o nome que a sala já tem continua; vazio volta ao nome padrão
     const hasName = !!b && typeof b.name === 'string';
     const name = hasName ? (cleanName(b.name, 40) || null) : null;
-    const has = await env.DB.prepare('SELECT 1 FROM movies WHERE list_code = ? AND tmdb_id = ?').bind(code, id).first();
+    const has = await env.DB.prepare('SELECT title FROM movies WHERE list_code = ? AND tmdb_id = ?').bind(code, id).first();
     if (!has) return fail(404, 'Filme não encontrado na lista.');
+    const existed = await env.DB.prepare('SELECT 1 FROM rooms WHERE room_code = ?').bind(roomCode).first();
     const r = await env.DB.prepare(
       `INSERT INTO rooms (room_code, list_code, tmdb_id, host_id, people, updated_at, name) VALUES (?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(room_code) DO UPDATE SET people = excluded.people, updated_at = excluded.updated_at,
@@ -432,6 +503,8 @@ async function api(request, env, url, origin) {
        WHERE rooms.host_id = excluded.host_id AND rooms.list_code = excluded.list_code`
     ).bind(roomCode, code, id, me.id, people, Date.now(), name, hasName ? 1 : 0).run();
     if (!r.meta.changes) return fail(403, 'Essa sala é de outra pessoa.');
+    // Sala nova (não é só o aviso de "continuo aqui"): avisa o grupo
+    if (!existed && ctx) ctx.waitUntil(notifyRoom(env, { code, listName: list.name, host: me, movieTitle: has.title, roomCode }).catch(e => console.error('notifyRoom', e && (e.stack || e.message || e))));
     return json({ ok: true }, 200, origin);
   }
   if (sub === 'rooms' && roomCode && method === 'DELETE') {
@@ -443,7 +516,7 @@ async function api(request, env, url, origin) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
     if (url.pathname === '/turn-credentials' && request.method === 'GET') {
@@ -467,7 +540,7 @@ export default {
       }
       if (!allowedRequest(request, origins)) return json({ error: 'não permitido' }, 403, origin);
       try {
-        return await api(request, env, url, origin);
+        return await api(request, env, url, origin, ctx);
       } catch (e) {
         if (!e.status || e.status >= 500) console.error('api', request.method, url.pathname, e && (e.stack || e.message || e)); // aparece nos logs do Cloudflare
         return json({ error: e.status === 404 ? 'Não encontrado.' : 'Erro no servidor. Tente de novo.' }, e.status || 500, origin);

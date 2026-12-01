@@ -9,6 +9,32 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
+
+// Aviso de que um amigo abriu uma sala (Web Push, veja push.js no Worker)
+self.addEventListener('push', e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (_) {}
+  e.waitUntil(self.registration.showNotification(d.title || 'Cine Jusce', {
+    body: d.body || '',
+    icon: 'icons/icon-192.png',
+    badge: 'icons/icon-192.png',
+    tag: d.tag || 'cine-sala',
+    data: { url: d.url || './', title: d.title || '', body: d.body || '' },
+  }));
+});
+// Tocar no aviso: abre o app na sala (convite com o código já preenchido)
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const data = e.notification.data || {};
+  const url = new URL(data.url || './', self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    const open = list.find(c => c.url.startsWith(self.registration.scope));
+    if (!open) return self.clients.openWindow(url);
+    open.postMessage({ type: 'abrir-sala', url, title: data.title, body: data.body }); // a página decide (não derruba uma sala em andamento)
+    return open.focus();
+  }));
+});
+
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== location.origin) return;

@@ -60,6 +60,8 @@
 .ibtn.lamp:hover{filter:brightness(1.08);background:var(--lamp)}
 .ibtn .pip{position:absolute;top:7px;right:7px;width:9px;height:9px;border-radius:50%;background:var(--lamp);display:none;box-shadow:0 0 0 2px #1d0a10}
 .ibtn.on .pip{display:block}
+.cat-actions{display:flex;align-items:center;gap:8px}
+.ibtn.bell.on{color:var(--lamp);border-color:var(--lamp)}
 .cbtn{border:0;border-radius:10px;min-height:44px;padding:0 16px;font-weight:500;background:var(--faint);color:var(--ticket)}
 .cbtn:hover{background:rgba(242,227,198,.18)}
 .cbtn.lamp{background:var(--lamp);color:var(--ink)}

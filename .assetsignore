@@ -1,5 +1,6 @@
 # Arquivos que NÃO devem ser publicados como parte do site
 worker.js
+push.js
 wrangler.jsonc
 .assetsignore
 .git

@@ -45,13 +45,29 @@ Sem cadastro. Funciona no Chrome e no Edge (compartilhar a tela pede um computad
   Não há senha: quem tem o link entra, e cada pessoa recebe um token guardado no navegador.
   O anfitrião avisa o Worker a cada ~25 s que a sala está aberta; sem aviso por 1 minuto, a carta some.
 
+### Avisos de sala (notificação push)
+
+No topo de cada lista, o **sino** liga os avisos neste aparelho: quando um amigo abre uma sala
+nessa lista, chega uma notificação ("Ana abriu uma sala · Interestelar"). Tocar nela abre o app
+com o código da sala já preenchido. Quem abriu a sala não recebe o próprio aviso.
+
+- Chrome, Edge e Firefox (computador e Android): funciona com o app aberto ou fechado.
+- **iPhone/iPad**: só com o app instalado (Compartilhar → Adicionar à Tela de Início, iOS 16.4+)
+  e aberto por esse ícone; o aviso só pode ser pedido depois de um toque no sino.
+- Desligar: toque de novo no sino. Cada lista tem o seu sino.
+- Por trás: `push.js` (criptografia Web Push e assinatura VAPID, só WebCrypto) e as tabelas
+  `push_subs` e `push_keys` no D1. As chaves VAPID são geradas pelo Worker na primeira vez e ficam
+  no D1; não há segredo novo para configurar. O envio acontece quando a sala é criada
+  (primeiro aviso do anfitrião a `/api/lists/CODIGO/rooms/SALA`).
+
 ## Arquivos
 
 | Arquivo | Para quê |
 | --- | --- |
 | `index.html` | Entrada, salas, voz e vídeo |
-| `catalog.js`, `catalog.css` | Catálogo de filmes do grupo |
+| `catalog.js`, `catalog.css` | Catálogo de filmes do grupo e botão de avisos |
 | `worker.js` | Cloudflare Worker: serve o site, o TURN e a API do catálogo |
+| `push.js` | Web Push (criptografia e VAPID) usado pelo Worker |
 | `wrangler.jsonc` | Configuração do Worker |
 | `.assetsignore` | O que não é publicado como parte do site |
 
@@ -73,6 +89,9 @@ Coloque `TMDB_API_KEY=...` em `.dev.vars` (já ignorado pelo git).
 ## Limites conhecidos
 
 - Quem tem o link da lista entra nela (sem senha). Cada lista aceita até 30 pessoas e 300 filmes.
+- Avisos: a entrega depende do serviço de push do navegador (Google, Apple, Mozilla) e pode atrasar;
+  a notificação vale por 5 minutos. Se o app está instalado em mais de um endereço (workers.dev e
+  GitHub Pages), cada um precisa ligar o sino por conta própria.
 
 - Netflix, Prime Video e outros com proteção contra cópia geralmente aparecem
   pretos ao compartilhar a tela. É uma trava deles.
