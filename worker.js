@@ -126,14 +126,20 @@ const SCHEMA = [
      tmdb_id INTEGER NOT NULL,
      host_id TEXT NOT NULL,
      people INTEGER NOT NULL DEFAULT 1,
-     updated_at INTEGER NOT NULL
+     updated_at INTEGER NOT NULL,
+     name TEXT
    )`,
   `CREATE INDEX IF NOT EXISTS idx_rooms_list ON rooms(list_code)`,
 ];
 let schemaReady = null;
 function ensureSchema(db) {
   if (!schemaReady) {
-    schemaReady = db.batch(SCHEMA.map(s => db.prepare(s))).catch(e => { schemaReady = null; throw e; });
+    schemaReady = (async () => {
+      await db.batch(SCHEMA.map(s => db.prepare(s)));
+      // Bancos criados antes do nome da sala não têm a coluna "name"
+      const cols = await db.prepare('PRAGMA table_info(rooms)').all();
+      if (!cols.results.some(c => c.name === 'name')) await db.prepare('ALTER TABLE rooms ADD COLUMN name TEXT').run();
+    })().catch(e => { schemaReady = null; throw e; });
   }
   return schemaReady;
 }
@@ -301,7 +307,7 @@ async function api(request, env, url, origin) {
            FROM movies mv WHERE mv.list_code = ? ORDER BY mv.added_at DESC`
       ).bind(me.id, code).all(),
       env.DB.prepare(
-        `SELECT r.room_code, r.tmdb_id, r.people, r.host_id, mv.title, mv.year, mv.poster,
+        `SELECT r.room_code, r.name, r.tmdb_id, r.people, r.host_id, mv.title, mv.year, mv.poster,
                 (SELECT name FROM members WHERE id = r.host_id) AS host_name
            FROM rooms r JOIN movies mv ON mv.list_code = r.list_code AND mv.tmdb_id = r.tmdb_id
           WHERE r.list_code = ? AND r.updated_at > ? ORDER BY r.updated_at DESC`
@@ -372,13 +378,17 @@ async function api(request, env, url, origin) {
     const b = await readBody(request);
     const id = Number(b && b.tmdb_id);
     const people = Math.max(1, Math.min(50, Number(b && b.people) || 1));
+    // "name" é opcional: sem ele, o nome que a sala já tem continua; vazio volta ao nome padrão
+    const hasName = !!b && typeof b.name === 'string';
+    const name = hasName ? (cleanName(b.name, 40) || null) : null;
     const has = await env.DB.prepare('SELECT 1 FROM movies WHERE list_code = ? AND tmdb_id = ?').bind(code, id).first();
     if (!has) return fail(404, 'Filme não encontrado na lista.');
     const r = await env.DB.prepare(
-      `INSERT INTO rooms (room_code, list_code, tmdb_id, host_id, people, updated_at) VALUES (?, ?, ?, ?, ?, ?)
-       ON CONFLICT(room_code) DO UPDATE SET people = excluded.people, updated_at = excluded.updated_at
+      `INSERT INTO rooms (room_code, list_code, tmdb_id, host_id, people, updated_at, name) VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(room_code) DO UPDATE SET people = excluded.people, updated_at = excluded.updated_at,
+         name = CASE WHEN ? THEN excluded.name ELSE rooms.name END
        WHERE rooms.host_id = excluded.host_id AND rooms.list_code = excluded.list_code`
-    ).bind(roomCode, code, id, me.id, people, Date.now()).run();
+    ).bind(roomCode, code, id, me.id, people, Date.now(), name, hasName ? 1 : 0).run();
     if (!r.meta.changes) return fail(403, 'Essa sala é de outra pessoa.');
     return json({ ok: true }, 200, origin);
   }

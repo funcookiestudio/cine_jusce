@@ -443,6 +443,31 @@ dialog.sheet.peek::backdrop{background:transparent}
       <p>filmes estranhos de produtoras duvidosas</p>
       <div class="board only-marquise"><span>SESSÃO</span><span>HOJE</span><span>22H</span></div>
     </header>
+    <div class="deck-wrap" id="deckWrap">
+    <div class="deck" id="deck">
+    <section class="dpanel" id="panelLive" aria-label="Em cartaz">
+      <div class="ticket dside" id="liveTicket"></div>
+      <button class="pcover" type="button" aria-label="Abrir Em cartaz"></button>
+    </section>
+    <section class="dpanel" id="panelBox" aria-label="Bilheteria">
+    <div class="flip" id="flip"><div class="flip-in">
+    <button class="face front booth" id="boothFront" type="button" aria-label="Abrir a bilheteria">
+      <svg viewBox="0 0 200 300" role="img" aria-hidden="true">
+        <g class="spark"><path d="M30 52V70M21 61H39M24 55L36 67M24 67L36 55"/><path d="M172 196V212M164 204H180M166 198L178 210M166 210L178 198"/></g>
+        <rect class="ground" x="26" y="262" width="148" height="9" rx="2"/>
+        <rect class="body" x="48" y="84" width="104" height="180" rx="4"/>
+        <rect class="roof" x="40" y="72" width="120" height="14" rx="3"/>
+        <rect class="sign" x="66" y="40" width="68" height="26" rx="3"/>
+        <text class="signtxt" x="100" y="57" text-anchor="middle">TICKETS</text>
+        <rect class="dots" x="55" y="92" width="90" height="106" rx="3"/>
+        <path class="win" d="M68 158V120a32 32 0 0 1 64 0V158z"/>
+        <rect class="ledge" x="62" y="158" width="76" height="7" rx="2"/>
+        <rect class="win" x="58" y="204" width="84" height="52" rx="3"/>
+        <rect class="inner" x="64" y="210" width="72" height="40" rx="2"/>
+      </svg>
+      <span class="hint">Toque para abrir a bilheteria</span>
+    </button>
+    <div class="face back">
     <div class="tickets" id="homeTicket">
       <section class="ticket" id="createTicket">
         <span class="ad" id="createAd">ADMIT · ONE</span>
@@ -459,6 +484,17 @@ dialog.sheet.peek::backdrop{background:transparent}
           <button class="btn lamp" id="btnJoin">Entrar</button>
         </div>
       </section>
+    </div>
+    </div>
+    </div></div>
+      <button class="pcover" type="button" aria-label="Abrir Bilheteria"></button>
+    </section>
+    <section class="dpanel" id="panelLists" aria-label="Listas">
+      <div class="ticket dside" id="listsTicket"></div>
+      <button class="pcover" type="button" aria-label="Abrir Listas"></button>
+    </section>
+    </div>
+    <div class="dots" id="deckDots"></div>
     </div>
     <p class="hint">FUN🍪COOKIE STUDIO</p>
     <p class="rewind only-locadora">◀◀ SEJA GENTIL, REBOBINE</p>

@@ -48,6 +48,23 @@ async function api(path, opts = {}) {
   return data;
 }
 
+/* Ícones (SVG fixos, sem texto de fora) */
+const SVG = {
+  back:   '<path d="M15 5l-7 7 7 7"/>',
+  people: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14.2c2.6.1 4.5 1.9 4.5 5"/>',
+  film:   '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>',
+  filter: '<path d="M3 5h18l-7 8.5V19l-4-2v-3.5z"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
+  share:  '<path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 13v6h14v-6"/>',
+  booth:  '<rect x="8" y="2.5" width="8" height="3.5" rx="1"/><path d="M6 21V8.5h12V21M3.5 21h17"/><path d="M9 15.5v-3a3 3 0 0 1 6 0v3z"/><path d="M9 18.5h6"/>',
+};
+function icon(name) {
+  const s = document.createElement('span');
+  s.className = 'ico';
+  s.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + SVG[name] + '</svg>';
+  return s;
+}
+
 const posterUrl = (p, size) => !p ? '' : p.startsWith('data:') ? p : IMG + (size || 'w342') + p;
 const dateTxt = t => new Date(t).toLocaleDateString('pt-BR');
 const runtimeTxt = m => m ? (m >= 60 ? Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + (m % 60) + 'min' : '') : m + 'min') : '';
@@ -82,7 +99,7 @@ function askForm({ title, text, fields, submit, onSubmit }) {
       e.preventDefault();
       const vals = {};
       fields.forEach((f, i) => { vals[f.name] = inputs[i].value.trim(); });
-      if (fields.some((f, i) => !vals[f.name])) { err.textContent = 'Preencha todos os campos.'; return; }
+      if (fields.some((f, i) => !f.optional && !vals[f.name])) { err.textContent = 'Preencha todos os campos.'; return; }
       send.disabled = true; err.textContent = '';
       try { if (onSubmit) await onSubmit(vals); done = true; resolve(vals); modal.el.remove(); }
       catch (ex) { err.textContent = ex.message; send.disabled = false; }
@@ -92,33 +109,140 @@ function askForm({ title, text, fields, submit, onSubmit }) {
   });
 }
 
-/* ---------- entrada: cartão "Nossa lista" ---------- */
-function myName() { return ls('sessao-nome').trim().slice(0, 24); }
+/* ---------- entrada: três cartões (Em cartaz · Bilheteria · Listas) ---------- */
+let home = { loaded: false, lists: [], rooms: [] };   // lists: [{ entry, rooms, me }]
+let homeTimer = 0, backList = '';
 
-function renderHomeTicket() {
+// Bilheteria: o ingresso de criar/entrar em lista entra junto dos ingressos da sala
+function renderBox() {
   const host = $id('homeTicket');
-  if (!host) return;
-  let t = $id('listTicket');
-  if (!t) {
-    t = h('section', { class: 'ticket', id: 'listTicket' });
-    host.append(t);
-  }
-  const saved = savedLists();
-  t.replaceChildren(
+  if (!host || $id('listTicket')) return;
+  host.append(h('section', { class: 'ticket', id: 'listTicket' },
     h('span', { class: 'ad' }, 'CATÁLOGO · DO GRUPO'),
-    h('h2', {}, 'Nossa lista de filmes'),
-    h('p', {}, saved.length ? 'Abra a lista do seu grupo ou crie outra.' : 'Cada grupo monta a sua lista, e todo mundo adiciona filmes.'),
-    saved.length ? h('div', { class: 'saved' }, saved.map(s => {
-      const small = h('small', {}, 'abrir');
-      api('/api/lists/' + s.code, { token: s.token }).then(d => {
-        const n = d.rooms.length;
-        if (n) { small.textContent = '● ' + n + (n > 1 ? ' salas ao vivo' : ' sala ao vivo'); small.className = 'live-now'; }
-      }).catch(() => {});
-      return h('button', { class: 'btn', onclick: () => openSaved(s) }, h('span', {}, s.name), small);
-    })) : null,
+    h('h2', {}, 'Nossa lista'),
+    h('p', {}, 'Cada grupo monta a sua lista de filmes.'),
     h('div', { class: 'row' },
       h('button', { class: 'btn', onclick: createListFlow }, 'Criar lista'),
-      h('button', { class: 'btn ghost', onclick: joinCodeFlow }, 'Tenho um código')));
+      h('button', { class: 'btn ghost', onclick: () => joinCodeFlow() }, 'Tenho um código'))));
+}
+
+function renderPanels() {
+  const saved = savedLists();
+  const n = home.rooms.length;
+  // Em cartaz: salas abertas de todas as suas listas
+  let live;
+  if (!saved.length) live = h('p', {}, 'Entre numa lista para ver aqui as salas abertas pelos amigos.');
+  else if (!home.loaded) live = h('p', {}, 'Procurando sessões…');
+  else if (!n) live = h('p', {}, 'Nenhuma sessão agora. Crie uma pela capa de um filme.');
+  else live = h('div', { class: 'pgrid' }, home.rooms.map(({ r, entry, me }) => {
+    const mine = r.host_id === me;
+    const people = r.people + (r.people === 1 ? ' pessoa' : ' pessoas');
+    return h('button', { class: 'pcard', disabled: mine, onclick: () => joinLive(r, entry),
+        'aria-label': (mine ? 'Sua sala: ' : 'Entrar na sala ') + roomLabel(r) + ', ' + r.title + ', ' + people },
+      h('span', { class: 'frame' },
+        r.poster ? h('img', { src: posterUrl(r.poster, 'w342'), alt: '', loading: 'lazy' }) : h('span', { class: 'noposter' }, r.title),
+        h('span', { class: 'tag' }, '● AO VIVO'),
+        h('span', { class: 'ppl', title: people }, icon('people'), String(r.people)),
+        h('span', { class: 'go' }, mine ? 'Sua sala' : 'Entrar')),
+      h('b', {}, roomLabel(r)),
+      h('small', {}, [r.title, r.host_name || 'alguém', home.lists.length > 1 ? entry.name : ''].filter(Boolean).join(' · ')));
+  }));
+  const booth = () => h('button', { class: 'boothbtn', type: 'button', 'aria-label': 'Ir para a Bilheteria', title: 'Ingressos' }, icon('booth'));
+  $id('liveTicket').replaceChildren(
+    booth(),
+    h('span', { class: 'ad' }, 'AO VIVO AGORA'),
+    h('h2', {}, 'Em cartaz', n ? h('span', { class: 'count', 'aria-label': n + (n === 1 ? ' sala aberta' : ' salas abertas') }, '● ' + n) : null),
+    live);
+  // Listas: as listas dos seus grupos
+  $id('listsTicket').replaceChildren(
+    booth(),
+    h('span', { class: 'ad' }, 'CATÁLOGO · DO GRUPO'),
+    h('h2', {}, 'Listas'),
+    saved.length
+      ? h('div', { class: 'lrows' }, saved.map(s => {
+          const info = home.lists.find(x => x.entry.code === s.code);
+          const k = info ? info.rooms.length : 0;
+          return h('button', { class: 'btn lbtn', onclick: () => openSaved(s) },
+            h('span', {}, s.name), h('small', { class: k ? 'live-now' : '' }, k ? '● ' + k : '›'));
+        }))
+      : h('p', {}, 'Você ainda não está em nenhuma lista. Crie uma ou entre com um código na Bilheteria.'));
+}
+
+async function loadHome() {
+  const saved = savedLists().slice(0, 8);
+  const res = await Promise.all(saved.map(async s => {
+    try { const d = await api('/api/lists/' + s.code, { token: s.token }); return { entry: s, me: d.me.id, rooms: d.rooms }; }
+    catch (e) { if (e.status === 401 || e.status === 404) forgetList(s.code); return null; }
+  }));
+  home.lists = res.filter(Boolean);
+  home.rooms = home.lists.flatMap(l => l.rooms.map(r => ({ r, entry: l.entry, me: l.me })));
+  home.loaded = true;
+  renderPanels();
+}
+
+function renderHome() {
+  renderBox();
+  renderPanels();
+  loadHome();
+  clearInterval(homeTimer);
+  homeTimer = setInterval(() => {
+    const cat = $id('catalog'), room = $id('room');
+    if (document.hidden || (cat && !cat.classList.contains('hidden')) || (room && !room.classList.contains('hidden'))) return;
+    loadHome();
+  }, 20000);
+}
+
+// A bilheteria é um cartão que gira: o desenho da cabine na frente, os ingressos atrás
+function setBox(open) {
+  const flip = $id('flip'); if (!flip) return;
+  flip.classList.toggle('open', open);
+  flip.querySelector('.front').inert = open;   // o lado escondido não recebe toque nem foco
+  flip.querySelector('.back').inert = !open;
+}
+function setupFlip() {
+  const flip = $id('flip'); if (!flip) return;
+  flip.querySelector('.front').onclick = () => setBox(true);
+  setBox(location.hash.length > 1); // quem chega por convite já vê os ingressos
+}
+
+// Os três cartões: no celular deslizam de lado (os vizinhos aparecem 25%); no computador ficam lado a lado
+function setupDeck() {
+  const deck = $id('deck'), dots = $id('deckDots');
+  if (!deck || !dots) return;
+  const panels = [...deck.children];
+  const names = ['Em cartaz', 'Bilheteria', 'Listas'];
+  const mq = matchMedia('(min-width: 900px)');
+  let active = 1, raf = 0;
+  const goTo = (i, smooth) => {
+    const p = panels[i];
+    deck.scrollTo({ left: p.offsetLeft + p.offsetWidth / 2 - deck.clientWidth / 2, behavior: smooth ? 'smooth' : 'auto' });
+  };
+  dots.replaceChildren(...panels.map((_, i) => h('button', { type: 'button', 'aria-label': names[i], onclick: () => goTo(i, true) })));
+  panels.forEach((p, i) => { p.querySelector('.pcover').onclick = () => goTo(i, true); });
+  deck.addEventListener('click', e => { if (e.target.closest('.boothbtn')) { goTo(1, true); setBox(true); } }); // a bilheteria leva aos ingressos
+  const update = () => {
+    if (mq.matches) { panels.forEach(p => { p.classList.remove('off'); p.firstElementChild.inert = false; }); return; }
+    const mid = deck.scrollLeft + deck.clientWidth / 2;
+    let best = 0, bd = Infinity;
+    panels.forEach((p, i) => { const d = Math.abs(p.offsetLeft + p.offsetWidth / 2 - mid); if (d < bd) { bd = d; best = i; } });
+    if (active === 1 && best !== 1) setBox(false); // saiu da bilheteria: ela volta a mostrar a cabine
+    active = best;
+    panels.forEach((p, i) => { p.classList.toggle('off', i !== best); p.firstElementChild.inert = i !== best; }); // vizinho: só o toque na borda
+    [...dots.children].forEach((d, i) => d.setAttribute('aria-current', String(i === best)));
+  };
+  deck.addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(update); }, { passive: true });
+  const start = () => { if (!mq.matches) goTo(1, false); update(); };
+  addEventListener('resize', () => { if (!mq.matches) goTo(active, false); update(); });
+  requestAnimationFrame(start);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(start);
+}
+
+// Entrar numa sala aberta direto da tela inicial
+function joinLive(r, entry) {
+  if (typeof enter !== 'function' || (typeof role !== 'undefined' && role)) return;
+  ctx = null; backList = entry.code;
+  $id('codeIn').value = r.room_code;
+  enter('guest');
 }
 
 async function createListFlow() {
@@ -156,7 +280,7 @@ async function joinCodeFlow(prefillCode) {
 function afterJoin(r) {
   if (!myName()) lsSet('sessao-nome', r.member.name);
   saveList({ code: r.code, name: r.name, token: r.member.token });
-  renderHomeTicket();
+  renderHome();
   openList({ code: r.code, name: r.name, token: r.member.token });
 }
 
@@ -174,7 +298,7 @@ async function openList(entry) {
   let data;
   try { data = await api('/api/lists/' + entry.code); }
   catch (e) {
-    if (e.status === 401 || e.status === 404) { forgetList(entry.code); renderHomeTicket(); say(e.status === 404 ? 'Essa lista não existe mais.' : 'Entre na lista de novo.'); return; }
+    if (e.status === 401 || e.status === 404) { forgetList(entry.code); renderHome(); say(e.status === 404 ? 'Essa lista não existe mais.' : 'Entre na lista de novo.'); return; }
     say(e.message); return;
   }
   cur = { ...data, token: entry.token };
@@ -185,16 +309,25 @@ async function openList(entry) {
   if (!el) { el = h('div', { id: 'catalog' }); document.body.append(el); }
   el.classList.remove('hidden');
   render();
+  retractCurtains();
   clearInterval(pollTimer);
   pollTimer = setInterval(refresh, 15000);
 }
 
+// A cortina do tema "cortina" recolhe por completo enquanto o catálogo está aberto
+function retractCurtains() {
+  if (typeof setCurtain !== 'function') return;
+  setCurtain('open');
+  setTimeout(() => { const c = $id('catalog'); if (c && !c.classList.contains('hidden')) setCurtain('open'); }, 500);
+}
+
 function closeList() {
+  if (typeof setCurtain === 'function') setCurtain('framed');
   clearInterval(pollTimer);
   const el = $id('catalog'); if (el) el.classList.add('hidden');
   history.replaceState(null, '', location.pathname);
   cur = null; token = '';
-  renderHomeTicket();
+  renderHome();
 }
 
 async function refresh() {
@@ -217,38 +350,63 @@ function render() {
     if (query.length < 2) { results = null; renderGrid(); return; }
     searchTimer = setTimeout(runSearch, 350);
   };
+  const fbtn = h('button', { class: 'ibtn', type: 'button', id: 'btnFilter', 'aria-label': 'Filtros e ordem', 'aria-expanded': 'false', 'aria-controls': 'fpanel' }, icon('filter'), h('i', { class: 'pip' }));
+  fbtn.onclick = () => toggleFilters();
+  const form = h('form', { class: 'cat-search', role: 'search' }, fbtn, search,
+    h('button', { class: 'ibtn lamp', type: 'submit', 'aria-label': 'Buscar' }, icon('search')));
+  form.onsubmit = e => {
+    e.preventDefault();
+    query = search.value.trim();
+    clearTimeout(searchTimer);
+    if (query.length < 2) { say('Digite pelo menos 2 letras.'); return; }
+    search.blur();
+    runSearch();
+  };
   el.replaceChildren(h('div', { class: 'cat-wrap' },
     h('div', { class: 'cat-top', id: 'catHead' }),
-    h('div', { class: 'cat-tools' },
-      h('div', { class: 'cat-search' }, search),
-      h('div', { class: 'cat-chips', id: 'catChips' })),
+    h('div', { class: 'cat-tools' }, form, h('div', { class: 'fpanel hidden', id: 'fpanel' })),
     h('div', { id: 'catBody' }),
     h('p', { class: 'cat-foot' },
       'Dados e imagens de filmes: ',
       h('a', { href: 'https://www.themoviedb.org', target: '_blank', rel: 'noopener' }, 'TMDB'),
       '. Este produto usa a API do TMDB, mas não é endossado nem certificado por ele.')));
   renderHead();
-  renderChips();
+  renderFilters();
   renderGrid();
 }
 
 function renderHead() {
-  const n = cur.members.length;
+  const n = cur.members.length, f = cur.movies.length;
+  const stat = (name, v, label) => h('span', { title: v + ' ' + label, 'aria-label': v + ' ' + label }, icon(name), String(v));
   $id('catHead').replaceChildren(
-    h('button', { class: 'cbtn', onclick: closeList, 'aria-label': 'Voltar para o início' }, '← Início'),
-    h('h2', {}, cur.name, h('small', {}, n + (n === 1 ? ' pessoa' : ' pessoas') + ' · ' + cur.movies.length + (cur.movies.length === 1 ? ' filme' : ' filmes') + ' · você é ' + cur.me.name)),
-    h('button', { class: 'cbtn lamp', onclick: shareList }, 'Convidar'));
+    h('button', { class: 'ibtn', onclick: closeList, 'aria-label': 'Voltar para o início', title: 'Voltar' }, icon('back')),
+    h('div', { class: 'cat-title' }, h('h2', {}, cur.name),
+      h('div', { class: 'cat-meta' }, stat('people', n, n === 1 ? 'pessoa' : 'pessoas'), stat('film', f, f === 1 ? 'filme' : 'filmes'))),
+    h('button', { class: 'ibtn lamp', onclick: shareList, 'aria-label': 'Convidar amigos', title: 'Convidar' }, icon('share')));
 }
 
-function renderChips() {
-  const opts = [['all', 'Todos'], ['todo', 'Para ver'], ['seen', 'Assistidos']];
-  const sorts = [['recent', 'Recentes'], ['votes', 'Mais votados']];
-  $id('catChips').replaceChildren(
-    ...opts.map(([k, label]) =>
-      h('button', { class: 'chipf', 'aria-pressed': String(filter === k), onclick: () => { filter = k; renderChips(); renderGrid(); } }, label)),
-    h('span', { class: 'sep', 'aria-hidden': 'true' }),
-    ...sorts.map(([k, label]) =>
-      h('button', { class: 'chipf', 'aria-pressed': String(sort === k), onclick: () => { sort = k; renderChips(); renderGrid(); } }, label)));
+/* ---------- filtros e ordem (menu ao lado da busca) ---------- */
+function toggleFilters(open) {
+  const p = $id('fpanel'), b = $id('btnFilter');
+  if (!p) return;
+  const on = open === undefined ? p.classList.contains('hidden') : open;
+  p.classList.toggle('hidden', !on);
+  b.setAttribute('aria-expanded', String(on));
+}
+document.addEventListener('pointerdown', e => {
+  const p = $id('fpanel');
+  if (p && !p.classList.contains('hidden') && !e.target.closest('#fpanel, #btnFilter')) toggleFilters(false);
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') toggleFilters(false); });
+
+function renderFilters() {
+  const group = (title, opts, get, set) => h('div', { class: 'fgroup' }, h('h4', {}, title),
+    h('div', { class: 'fopts' }, opts.map(([k, label]) =>
+      h('button', { class: 'chipf', type: 'button', 'aria-pressed': String(get() === k), onclick: () => { set(k); renderFilters(); renderGrid(); } }, label))));
+  $id('fpanel').replaceChildren(
+    group('Mostrar', [['all', 'Todos'], ['todo', 'Para ver'], ['seen', 'Assistidos']], () => filter, k => { filter = k; }),
+    group('Ordenar', [['recent', 'Recentes'], ['votes', 'Mais votados']], () => sort, k => { sort = k; }));
+  $id('btnFilter').classList.toggle('on', filter !== 'all' || sort !== 'recent');
 }
 
 function renderGrid() {
@@ -259,15 +417,17 @@ function renderGrid() {
   else if (sort === 'votes') list.sort((a, b) => (b.votes || 0) - (a.votes || 0) || b.added_at - a.added_at);
   const live = renderLive();
   if (!list.length) {
-    body.replaceChildren(live, h('div', { class: 'cat-empty' },
+    body.replaceChildren(...[live, h('div', { class: 'cat-empty' },
       h('strong', {}, cur.movies.length ? 'Nada por aqui' : 'A lista está vazia'),
-      cur.movies.length ? 'Nenhum filme nesse filtro.' : 'Busque um filme acima e adicione o primeiro.'));
+      cur.movies.length ? 'Nenhum filme nesse filtro.' : 'Busque um filme acima e adicione o primeiro.')].filter(Boolean));
     return;
   }
-  body.replaceChildren(live, h('div', { class: 'cat-grid' }, list.map(movieCard)));
+  body.replaceChildren(...[live, h('div', { class: 'cat-grid' }, list.map(movieCard))].filter(Boolean));
 }
 
 /* ---------- salas ao vivo (cartas) ---------- */
+const roomLabel = r => r.name || 'Sala de ' + (r.host_name || 'alguém');
+
 function renderLive() {
   const rooms = cur.rooms || [];
   if (!rooms.length) return null;
@@ -277,9 +437,21 @@ function renderLive() {
       h('article', { class: 'lcard' },
         h('div', { class: 'poster' }, r.poster ? h('img', { src: posterUrl(r.poster), alt: '', loading: 'lazy' }) : h('div', { class: 'noimg' }, r.title)),
         h('div', { class: 'lbody' },
-          h('b', {}, r.title),
-          h('small', {}, 'Sala de ' + (r.host_name || 'alguém') + ' · ' + r.people + (r.people === 1 ? ' pessoa' : ' pessoas')),
-          h('button', { class: 'cbtn lamp', disabled: r.host_id === cur.me.id, onclick: () => joinRoom(r) }, r.host_id === cur.me.id ? 'Sua sala' : 'Entrar na sala'))))));
+          h('b', {}, roomLabel(r)),
+          h('small', {}, r.title + ' · ' + (r.host_name || 'alguém') + ' · ' + r.people + (r.people === 1 ? ' pessoa' : ' pessoas')),
+          r.host_id === cur.me.id
+            ? h('button', { class: 'cbtn lamp', onclick: () => renameRoom(r) }, 'Mudar o nome')
+            : h('button', { class: 'cbtn lamp', onclick: () => joinRoom(r) }, 'Entrar na sala'))))));
+}
+
+// O criador muda o nome da própria sala (também dá pelo botão "Nome" dentro da sala)
+async function renameRoom(r) {
+  const v = await askForm({
+    title: 'Nome da sala', text: 'Os amigos da lista veem esse nome na carta da sala. Deixe vazio para usar o nome padrão.',
+    fields: [{ name: 'name', label: 'Nome', value: r.name || '', placeholder: 'Sala de ' + (r.host_name || 'você'), max: 40, optional: true }], submit: 'Salvar',
+    onSubmit: async f => { await api('/api/lists/' + cur.code + '/rooms/' + r.room_code, { method: 'PUT', body: { tmdb_id: r.tmdb_id, people: r.people, name: f.name } }); },
+  });
+  if (v) { r.name = v.name || null; say('Nome da sala salvo'); renderGrid(); }
 }
 
 // Passa para a tela de sala que já existe (index.html), sem recarregar a página
@@ -291,7 +463,7 @@ function hideCatalog() {
 }
 function startRoom(m) {
   if (typeof enter !== 'function' || (typeof role !== 'undefined' && role)) return;
-  ctx = { list: cur.code, token: cur.token, tmdb_id: m.tmdb_id };
+  ctx = { list: cur.code, token: cur.token, tmdb_id: m.tmdb_id, hostName: cur.me.name };
   hideCatalog();
   enter('host');
 }
@@ -304,15 +476,37 @@ function joinRoom(r) {
 }
 function beat() {
   if (!hbCtx) return;
-  const people = typeof conns !== 'undefined' ? conns.length + 1 : 1;
+  const people = peopleNow();
   api('/api/lists/' + hbCtx.list + '/rooms/' + hbCtx.room, { method: 'PUT', token: hbCtx.token, body: { tmdb_id: hbCtx.tmdb_id, people } }).catch(() => {});
 }
+// O criador da sala muda o nome dela por um botão no topo da sala
+function setupRoomName() {
+  const top = document.querySelector('#room .top');
+  if (!top || !hbCtx) return;
+  let b = $id('btnRoomName');
+  if (!b) {
+    b = h('button', { class: 'chip', id: 'btnRoomName', 'aria-label': 'Mudar o nome da sala', style: 'max-width:46vw' });
+    top.insertBefore(b, $id('btnCopy').nextSibling);
+  }
+  const paint = () => b.replaceChildren(h('small', {}, 'Nome'), h('b', { style: 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500' }, hbCtx.name || 'Sala de ' + (hbCtx.hostName || 'você')), ' ✎');
+  paint();
+  b.onclick = async () => {
+    const v = await askForm({
+      title: 'Nome da sala', text: 'Os amigos da lista veem esse nome na carta da sala. Deixe como está para usar o nome padrão.',
+      fields: [{ name: 'name', label: 'Nome', value: hbCtx.name || 'Sala de ' + (hbCtx.hostName || 'você'), max: 40 }], submit: 'Salvar',
+      onSubmit: async f => { await api('/api/lists/' + hbCtx.list + '/rooms/' + hbCtx.room, { method: 'PUT', token: hbCtx.token, body: { tmdb_id: hbCtx.tmdb_id, people: peopleNow(), name: f.name } }); },
+    });
+    if (v) { hbCtx.name = v.name === 'Sala de ' + (hbCtx.hostName || 'você') ? '' : v.name; paint(); say('Nome da sala salvo'); }
+  };
+}
+const peopleNow = () => typeof conns !== 'undefined' ? conns.length + 1 : 1;
 function onRoomShown(code) {
   hideCatalog();
-  try { if (cur) sessionStorage.setItem('cine-voltar', cur.code); else if (ctx) sessionStorage.setItem('cine-voltar', ctx.list); } catch (_) {}
+  try { const back = cur ? cur.code : ctx ? ctx.list : backList; if (back) sessionStorage.setItem('cine-voltar', back); } catch (_) {}
   if (ctx && typeof role !== 'undefined' && role === 'host') {
-    hbCtx = { ...ctx, room: code };
+    hbCtx = { ...ctx, room: code, name: '' };
     beat();
+    setupRoomName();
     clearInterval(hbTimer);
     hbTimer = setInterval(beat, 25000);
   }
@@ -389,7 +583,7 @@ async function showDetail(m, listed) {
   const actions = [h('button', { class: 'cbtn', onclick: modal.close }, 'Fechar')];
   if (listed) {
     const live = (cur.rooms || []).find(r => r.tmdb_id === m.tmdb_id);
-    const go = h('button', { class: 'cbtn lamp' }, live ? 'Entrar na sala de ' + (live.host_name || 'alguém') : 'Criar sala');
+    const go = h('button', { class: 'cbtn lamp' }, live ? 'Entrar em "' + roomLabel(live) + '"' : 'Criar sala');
     go.disabled = !!live && live.host_id === cur.me.id;
     go.onclick = () => { modal.close(); live ? joinRoom(live) : startRoom(m); };
     actions.push(go);
@@ -457,7 +651,9 @@ async function shareList() {
 
 /* ---------- início ---------- */
 window.CineCatalog = { open: openList, onRoomShown, _api: api };
-renderHomeTicket();
+renderHome();
+setupFlip();
+setupDeck();
 let back = '';
 try { back = sessionStorage.getItem('cine-voltar') || ''; sessionStorage.removeItem('cine-voltar'); } catch (_) {}
 const param = new URLSearchParams(location.search).get('lista') || (location.hash.length > 1 ? '' : back);
