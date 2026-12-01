@@ -148,8 +148,9 @@ dialog.sheet.peek::backdrop{background:transparent}
              linear-gradient(#9c1a2a,#9c1a2a) 0 0/100% 8px no-repeat;
   filter:drop-shadow(0 6px 8px rgba(0,0,0,.6))}
 .curtain.closed .drape{transform:none}
-.curtain.framed .drape.l{transform:translateX(calc(-100% + var(--edge)))}
-.curtain.framed .drape.r{transform:translateX(calc(100% - var(--edge)))}
+.curtain.framed .drape.l{transform:translateX(-100%)}
+.curtain.framed .drape.r{transform:translateX(100%)}
+.curtain.framed .drape{box-shadow:none}
 .curtain.open .drape.l{transform:translateX(-100%)}
 .curtain.open .drape.r{transform:translateX(100%)}
 .curtain.open .valance{transform:translateY(-110%)}
