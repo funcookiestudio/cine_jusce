@@ -200,19 +200,43 @@ const shortMovie = d => ({
   overview: d.overview || '',
 });
 
+// Texto com letras que não são do alfabeto latino (japonês, coreano, russo, árabe…)
+const NON_LATIN = /[^\p{Script=Latin}\p{N}\p{P}\p{Z}\p{S}\p{M}]/u;
+// Nome de pessoa em letras latinas: "宮崎駿" vira "宮崎駿 (Hayao Miyazaki)". Se não achar, mantém o nome.
+async function latinName(env, person) {
+  const name = person.name || '';
+  if (!NON_LATIN.test(name)) return name;
+  try {
+    const p = await tmdb(env, `/person/${person.id}`, { language: 'en-US' });
+    const alt = (p.also_known_as || []).find(n => n && !NON_LATIN.test(n));
+    return alt && alt !== name ? `${name} (${alt})` : name;
+  } catch (_) { return name; }
+}
+async function latinNames(env, people) {
+  return (await Promise.all(people.map(p => latinName(env, p)))).join(', ');
+}
+
 async function movieDetails(env, id) {
   const q = { language: 'pt-BR', append_to_response: 'credits,videos', include_video_language: 'pt,en,null' };
   const d = await tmdb(env, `/movie/${id}`, q);
-  if (!d.overview) { // sem sinopse em português: usa a em inglês
-    try { d.overview = (await tmdb(env, `/movie/${id}`, { language: 'en-US' })).overview || ''; } catch (_) {}
-  }
+  let en = null; // versão em inglês (título e sinopse de reserva)
+  const needEn = !d.overview || NON_LATIN.test(d.title || d.original_title || '');
+  if (needEn) { try { en = await tmdb(env, `/movie/${id}`, { language: 'en-US' }); } catch (_) {} }
+  if (!d.overview && en) d.overview = en.overview || '';
+  let title = d.title || d.original_title || '';
+  // título em outro alfabeto: mostra também o título em inglês
+  if (NON_LATIN.test(title) && en && en.title && !NON_LATIN.test(en.title) && en.title !== title) title = `${title} (${en.title})`;
   const vids = ((d.videos && d.videos.results) || []).filter(v => v.site === 'YouTube' && v.type === 'Trailer');
   const vid = vids.find(v => v.iso_639_1 === 'pt') || vids[0];
   const crew = (d.credits && d.credits.crew) || [];
   const cast = (d.credits && d.credits.cast) || [];
+  const [director, castTxt] = await Promise.all([
+    latinNames(env, crew.filter(c => c.job === 'Director').slice(0, 3)),
+    latinNames(env, cast.slice(0, 8)),
+  ]);
   return {
     tmdb_id: d.id,
-    title: d.title || d.original_title || '',
+    title,
     original_title: d.original_title || '',
     year: (d.release_date || '').slice(0, 4),
     poster: d.poster_path || null,
@@ -220,8 +244,8 @@ async function movieDetails(env, id) {
     overview: d.overview || '',
     runtime: d.runtime || null,
     genres: (d.genres || []).map(g => g.name).join(', '),
-    director: crew.filter(c => c.job === 'Director').map(c => c.name).slice(0, 3).join(', '),
-    cast: cast.slice(0, 8).map(c => c.name).join(', '),
+    director,
+    cast: castTxt,
     trailer: vid ? vid.key : null,
   };
 }
