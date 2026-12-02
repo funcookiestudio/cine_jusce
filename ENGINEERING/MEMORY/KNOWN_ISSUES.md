@@ -9,3 +9,5 @@
 - Prévia (artifact) não tem sino de avisos nem a sala real.
 - Sem testes automáticos de sala, push e TMDB.
 - Classificação indicativa (TMDB) oferecida, não aceita.
+
+- (2026-12-02) run_suite.sh: o limite de 5 listas/hora por IP (Worker local) é gasto por api_baseline/smoke e o e2e seguinte às vezes cai com 429 (4 aprovados). Rodar o e2e isolado, com estado novo do Worker, reproduz o baseline 14·2·9·3. Problema de ordem do teste, não do app; não corrigido.

@@ -1,4 +1,5 @@
 # Próximos passos
+000000000. Testar a Fase 5.4 (VOIP em `room-voice.js`) com 2 pessoas reais (ouvir nos dois sentidos, mutar, negar mic, sair/entrar, filme junto) e o SW cj-v6→cj-v7; só então "push". Fase 5.5 só com autorização.
 00000000. Testar manualmente a correção da prévia TMDB com 2 pessoas (derrubar sinalização ~10 s). Depois "push".
 0000000. Fase 5.0–5.3 prontas; 5.4–5.7 (voz, vídeo/tela, anfitrião/convidado, boot) aguardam autorização e exigem sessão real com 2 pessoas. Fases 3, 4 e 5.0–5.3 sem commit ("push" quando quiser).
 000000. (superado) Fase 5 só diagnóstico: aguardar autorização (etapas 5.0–5.3 sem WebRTC; 5.4–5.7 exigem sessão real com 2 pessoas). Sugerido: "push" das Fases 3 e 4 antes.
