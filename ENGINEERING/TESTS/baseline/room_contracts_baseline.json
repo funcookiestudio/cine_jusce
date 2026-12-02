@@ -1,0 +1,621 @@
+{
+ "catalog": {
+  "chaves": [
+   "_api",
+   "onRoomShown",
+   "open",
+   "resume"
+  ],
+  "fn": true
+ },
+ "comHash": {
+  "hostRejoin_code": "ABCDEF",
+  "role": "undefined"
+ },
+ "contratoCatalogo": {
+  "conns": true,
+  "enter": "function",
+  "enterNaWindow": true,
+  "hostRejoin": "object",
+  "role": "undefined",
+  "setCurtain": "function",
+  "setCurtainNaWindow": true,
+  "toast": "function",
+  "toastNaWindow": true
+ },
+ "erros": [],
+ "hr": null,
+ "ids": [
+  true,
+  true,
+  true,
+  true,
+  true,
+  true
+ ],
+ "names": {
+  "$": {
+   "src": 1569619031,
+   "t": "function",
+   "w": false
+  },
+  "EXTRA_TURN": {
+   "t": "object",
+   "v": 2914,
+   "w": false
+  },
+  "HOST_KEY": {
+   "t": "string",
+   "v": 648465470,
+   "w": false
+  },
+  "ICE_CONFIG": {
+   "t": "object",
+   "v": -865103721,
+   "w": false
+  },
+  "NET_ERRORS": {
+   "t": "object",
+   "v": -1473325952,
+   "w": false
+  },
+  "PREFIX": {
+   "t": "string",
+   "v": -916592351,
+   "w": false
+  },
+  "QUALITY": {
+   "t": "object",
+   "v": 260067187,
+   "w": false
+  },
+  "SCREEN_OPUS": {
+   "t": "object",
+   "v": -1085454061,
+   "w": false
+  },
+  "SPEAKER_SVG": {
+   "t": "string",
+   "v": 612028122,
+   "w": false
+  },
+  "THEME_TEXT": {
+   "t": "object",
+   "v": -33431307,
+   "w": false
+  },
+  "TURN_CREDENTIALS_URL": {
+   "t": "string",
+   "v": -627935797,
+   "w": false
+  },
+  "VOICE_OPUS": {
+   "t": "object",
+   "v": -1876212402,
+   "w": false
+  },
+  "actx": {
+   "t": "object",
+   "v": "null",
+   "w": false
+  },
+  "addKick": {
+   "src": 323071984,
+   "t": "function",
+   "w": true
+  },
+  "applyTheme": {
+   "src": -1601524048,
+   "t": "function",
+   "w": true
+  },
+  "askEntry": {
+   "src": -1563853342,
+   "t": "function",
+   "w": true
+  },
+  "blackCanvas": {
+   "t": "object",
+   "v": "Node:CANVAS",
+   "w": false
+  },
+  "blackCount": {
+   "t": "number",
+   "v": 48,
+   "w": false
+  },
+  "blackTimer": {
+   "t": "object",
+   "v": "null",
+   "w": false
+  },
+  "blockedDevs": {
+   "t": "object",
+   "v": "Set:0",
+   "w": false
+  },
+  "buf": {
+   "t": "object",
+   "v": "F32:512",
+   "w": false
+  },
+  "callScreen": {
+   "src": 1314853422,
+   "t": "function",
+   "w": true
+  },
+  "callVoice": {
+   "src": -523652847,
+   "t": "function",
+   "w": true
+  },
+  "canShareScreen": {
+   "t": "boolean",
+   "v": 3569038,
+   "w": false
+  },
+  "checkVideo": {
+   "src": -545637668,
+   "t": "function",
+   "w": true
+  },
+  "cleanMsg": {
+   "src": 658001054,
+   "t": "function",
+   "w": false
+  },
+  "cleanName": {
+   "src": -2034354209,
+   "t": "function",
+   "w": false
+  },
+  "conns": {
+   "t": "object",
+   "v": 2914,
+   "w": false
+  },
+  "countTxt": {
+   "src": 1770909999,
+   "t": "function",
+   "w": false
+  },
+  "cursorTimer": {
+   "t": "undefined",
+   "w": false
+  },
+  "curtainTimer": {
+   "t": "undefined",
+   "w": false
+  },
+  "dropEntry": {
+   "src": -1413320767,
+   "t": "function",
+   "w": true
+  },
+  "ensureAudioCtx": {
+   "src": 66250207,
+   "t": "function",
+   "w": true
+  },
+  "enter": {
+   "src": -1844961290,
+   "t": "function",
+   "w": true
+  },
+  "entryRows": {
+   "t": "object",
+   "v": "Map:0",
+   "w": false
+  },
+  "frameIsBlack": {
+   "src": -332520573,
+   "t": "function",
+   "w": true
+  },
+  "genCode": {
+   "src": -1044777786,
+   "t": "function",
+   "w": false
+  },
+  "getIceBase": {
+   "src": -1103600747,
+   "t": "function",
+   "w": true
+  },
+  "getIceConfig": {
+   "src": 1097914027,
+   "t": "function",
+   "w": true
+  },
+  "getMic": {
+   "src": 1967096842,
+   "t": "function",
+   "w": true
+  },
+  "hostRejoin": {
+   "t": "object",
+   "v": "null",
+   "w": false
+  },
+  "icePromise": {
+   "t": "object",
+   "v": "null",
+   "w": false
+  },
+  "keepSignaling": {
+   "src": -195566779,
+   "t": "function",
+   "w": true
+  },
+  "level": {
+   "src": -601001899,
+   "t": "function",
+   "w": true
+  },
+  "lockedOut": {
+   "t": "boolean",
+   "v": 97196323,
+   "w": false
+  },
+  "log": {
+   "src": -1973929689,
+   "t": "function",
+   "w": true
+  },
+  "makeAnalyser": {
+   "src": 1087944760,
+   "t": "function",
+   "w": true
+  },
+  "micReady": {
+   "t": "object",
+   "v": "null",
+   "w": false
+  },
+  "micTrack": {
+   "t": "object",
+   "v": "null",
+   "w": false
+  },
+  "myConn": {
+   "t": "object",
+   "v": "null",
+   "w": false
+  },
+  "myName": {
+   "t": "string",
+   "v": 1088,
+   "w": false
+  },
+  "netInfo": {
+   "src": 559699451,
+   "t": "function",
+   "w": true
+  },
+  "onCall": {
+   "src": 1307374116,
+   "t": "function",
+   "w": true
+  },
+  "onServerTrouble": {
+   "src": -450847958,
+   "t": "function",
+   "w": true
+  },
+  "openProfile": {
+   "src": 1468548029,
+   "t": "function",
+   "w": true
+  },
+  "paused": {
+   "t": "boolean",
+   "v": 97196323,
+   "w": false
+  },
+  "pausedBy": {
+   "t": "string",
+   "v": 1088,
+   "w": false
+  },
+  "peer": {
+   "t": "undefined",
+   "w": false
+  },
+  "pendingEnter": {
+   "t": "object",
+   "v": "null",
+   "w": false
+  },
+  "people": {
+   "t": "object",
+   "v": "Map:0",
+   "w": false
+  },
+  "person": {
+   "src": -606234889,
+   "t": "function",
+   "w": true
+  },
+  "previewTheme": {
+   "src": -129915958,
+   "t": "function",
+   "w": true
+  },
+  "previewTimer": {
+   "t": "undefined",
+   "w": false
+  },
+  "privateMode": {
+   "src": 106942795,
+   "t": "function",
+   "w": false
+  },
+  "quality": {
+   "t": "number",
+   "v": 1507671,
+   "w": false
+  },
+  "readName": {
+   "src": -832072311,
+   "t": "function",
+   "w": true
+  },
+  "reduceMotion": {
+   "t": "boolean",
+   "v": 97196323,
+   "w": false
+  },
+  "relay": {
+   "src": 869616115,
+   "t": "function",
+   "w": true
+  },
+  "rememberHostRoom": {
+   "src": -1487574994,
+   "t": "function",
+   "w": true
+  },
+  "removePerson": {
+   "src": 1470766580,
+   "t": "function",
+   "w": true
+  },
+  "retuneVideo": {
+   "src": -1354016036,
+   "t": "function",
+   "w": true
+  },
+  "revertTheme": {
+   "src": 754225540,
+   "t": "function",
+   "w": true
+  },
+  "role": {
+   "t": "undefined",
+   "w": false
+  },
+  "roomLocked": {
+   "t": "boolean",
+   "v": 97196323,
+   "w": false
+  },
+  "savedHostRoom": {
+   "src": 1159027202,
+   "t": "function",
+   "w": true
+  },
+  "screenCall": {
+   "t": "object",
+   "v": "null",
+   "w": false
+  },
+  "screenCalls": {
+   "t": "object",
+   "v": 2914,
+   "w": false
+  },
+  "screenSdp": {
+   "src": -348542203,
+   "t": "function",
+   "w": false
+  },
+  "selfAnalyser": {
+   "t": "object",
+   "v": "null",
+   "w": false
+  },
+  "setCurtain": {
+   "src": -1755999459,
+   "t": "function",
+   "w": true
+  },
+  "setPaused": {
+   "src": -2115070727,
+   "t": "function",
+   "w": true
+  },
+  "setQuality": {
+   "src": -414385456,
+   "t": "function",
+   "w": true
+  },
+  "setStatus": {
+   "src": 832971213,
+   "t": "function",
+   "w": true
+  },
+  "setupMuteBtn": {
+   "src": 2039665958,
+   "t": "function",
+   "w": true
+  },
+  "setupVoice": {
+   "src": 1729512817,
+   "t": "function",
+   "w": true
+  },
+  "shareScreen": {
+   "src": 645272808,
+   "t": "function",
+   "w": true
+  },
+  "showEmpty": {
+   "src": 885589215,
+   "t": "function",
+   "w": true
+  },
+  "showRoom": {
+   "src": 342153352,
+   "t": "function",
+   "w": true
+  },
+  "showTab": {
+   "src": 1718818124,
+   "t": "function",
+   "w": true
+  },
+  "startGuest": {
+   "src": 2107330479,
+   "t": "function",
+   "w": true
+  },
+  "startHost": {
+   "src": 1746334314,
+   "t": "function",
+   "w": true
+  },
+  "stopBlackWatch": {
+   "src": 1701338933,
+   "t": "function",
+   "w": true
+  },
+  "stopShare": {
+   "src": -2002744777,
+   "t": "function",
+   "w": true
+  },
+  "stream": {
+   "t": "object",
+   "v": "null",
+   "w": false
+  },
+  "tab": {
+   "t": "string",
+   "v": 1068014824,
+   "w": false
+  },
+  "theme": {
+   "src": 214300045,
+   "t": "function",
+   "w": false
+  },
+  "themeBefore": {
+   "t": "string",
+   "v": -1776596330,
+   "w": false
+  },
+  "toast": {
+   "src": -562072146,
+   "t": "function",
+   "w": true
+  },
+  "toastTimer": {
+   "t": "undefined",
+   "w": false
+  },
+  "togglePause": {
+   "src": 84657977,
+   "t": "function",
+   "w": true
+  },
+  "transMs": {
+   "src": 436378006,
+   "t": "function",
+   "w": false
+  },
+  "tuneOpus": {
+   "src": 1059515342,
+   "t": "function",
+   "w": true
+  },
+  "tuneSenders": {
+   "src": -272501509,
+   "t": "function",
+   "w": true
+  },
+  "tuneVideoStart": {
+   "src": 930984911,
+   "t": "function",
+   "w": true
+  },
+  "unread": {
+   "t": "number",
+   "v": 48,
+   "w": false
+  },
+  "updateAvatar": {
+   "src": 1902285467,
+   "t": "function",
+   "w": true
+  },
+  "updateCount": {
+   "src": -519765570,
+   "t": "function",
+   "w": true
+  },
+  "updateMicBtn": {
+   "src": -1366140302,
+   "t": "function",
+   "w": true
+  },
+  "updateQualityBtn": {
+   "src": 321544033,
+   "t": "function",
+   "w": true
+  },
+  "videoArrived": {
+   "src": 1905963233,
+   "t": "function",
+   "w": true
+  },
+  "videoBitrate": {
+   "src": -1204798149,
+   "t": "function",
+   "w": true
+  },
+  "videoWatchdog": {
+   "t": "object",
+   "v": "null",
+   "w": false
+  },
+  "voiceSdp": {
+   "src": 1878308797,
+   "t": "function",
+   "w": false
+  },
+  "watchBlack": {
+   "src": -1730659920,
+   "t": "function",
+   "w": true
+  },
+  "watchDrop": {
+   "src": -2100469096,
+   "t": "function",
+   "w": true
+  }
+ },
+ "scripts": [
+  "https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js",
+  "core.js",
+  "inline:curto",
+  "inline:sala",
+  "catalog-ui.js",
+  "catalog-store.js",
+  "catalog-deck.js",
+  "catalog-push.js",
+  "catalog-manage.js",
+  "catalog.js",
+  "inline:curto"
+ ],
+ "topRoom": true
+}

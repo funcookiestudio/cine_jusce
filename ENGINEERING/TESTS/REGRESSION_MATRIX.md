@@ -16,4 +16,10 @@
 | R14 | Painel Gerenciar mostra membros | Alta | e2e `B11` e `b11_manage.py` | membros listados (corrigido) | R4 |
 | R15 | Porta da sala (aprovar/recusar/remover/bloquear/trancar) | Alta | e2e `S02`–`S07` (SIMULADO) | conforme esperado | R9 |
 | R16 | Backend idêntico ao anterior (todas as rotas) | Alta | `diff_backend.py` (precisa de pasta de referência do worker antigo) | 0 diferenças | R1-R15 |
+| R17 | Aparência idêntica após mover o CSS | Alta | `css_diff.py` (duas cópias em portas diferentes) | 0 diferenças | R1 |
+| R18 | Catálogo com lista aberta (grade, filtros, busca, detalhe, gerenciar, convite, renomear, sala simulada) | Alta | `catalog_suite.py` (rodar no antigo e no novo) | 18 APROV · 1 PARC · 2 SIM | R4, R14 |
+| R19 | Aparência do catálogo com lista aberta | Alta | `catalog_style_dump.py` (antigo x novo) | 0 diferenças | R17 |
+| R20 | 115 nomes globais da sala (tipo, window, texto das funções, valores) e contratos com o catálogo (`role`, `conns`, `hostRejoin`, `enter`, `setCurtain`, `toast`, `CineCatalog`) | Alta | `room_contracts.py --compare room_contracts_baseline.json` | 115/115 iguais | R4 |
+| R21 | Divisão da sala: nomes únicos, linhas só movidas, sem uso na carga antes da declaração | Alta | `room_static_check.js` | OK | R20 |
+| R22 | Aparência da sala (sala, chat, pessoas, perfil, pedido, convidado) em 3 temas × 3 larguras (PeerJS falso, SIMULADO) | Alta | `room_style_dump.py` + `room_style_cmp.py` contra `room_style_baseline_5_0.json` | 0 diferenças em 18.540 elementos | R17 |
 | R12 | Avisos push | Média | MANUAL | notificação ao abrir sala | VAPID |

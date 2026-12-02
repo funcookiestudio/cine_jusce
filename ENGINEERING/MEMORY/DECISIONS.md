@@ -1,3 +1,11 @@
+# (Fase 5.0–5.3, executada) Cada arquivo room-*.js é carregado ANTES do script inline restante e contém blocos movidos literalmente (linhas marcadas `// [F5]` são só cabeçalho). Conferência automática: room_static_check.js (linhas, nomes, zona morta) + room_contracts.py (115 nomes). check.sh/ci.yml passaram a cobrir `room*.js`.
+
+# (Fase 5, proposta) sala: scripts comuns SEM IIFE e SEM módulo ES, código movido verbatim; ES module/IIFE esconderia `role/conns/hostRejoin` (typeof silencioso) e inverteria a ordem com catalog.js. Não dividir o interior de startHost/startGuest nem onCall.
+
+# (Fase 4) catálogo em scripts comuns + um único global `CineCat`; push/manage são fábricas (getCur, renderHead). Estado e integração com a sala ficam em catalog.js. Ordem: ui, store, deck, push, manage, catalog.
+
+# (Fase 3) core.js é script comum, NÃO type=module (a sala usa ~44 globais). Carregar antes da sala e do catálogo. base.css = CSS antigo do index.html.
+
 # (Fase 2) worker.js fica como entrada; código novo em src/ (ignorado nos estáticos); rotas = funções (c) que devolvem Response ou null, tentadas em ordem. push.js fica na raiz.
 
 # Decisões

@@ -4,122 +4,11 @@
 (function () {
 'use strict';
 
-const API = /(^|\.)workers\.dev$|^localhost$|^127\.0\.0\.1$/.test(location.hostname) && location.protocol !== 'file:'
-  ? '' : 'https://cine-jusce.funcookiestudio.workers.dev';
-const IMG = 'https://image.tmdb.org/t/p/';
-const LS_LISTS = 'cine-listas';
+const { h, $id, say, icon, posterUrl, dateTxt, runtimeTxt, openModal, askForm, roomLabel, trailerPlayer, trailerRow } = CineCat;
+const { API, ls, lsSet, savedName, savedLists, saveList, forgetList, api, setToken } = CineCat;
+const { showBrand, setupFlip, setupDeck } = CineCat;
 
-/* ---------- utilitários ---------- */
-function h(tag, attrs, ...kids) {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs || {})) {
-    if (k === 'class') e.className = v;
-    else if (k.startsWith('on')) e[k] = v;
-    else if (v != null && v !== false) e.setAttribute(k, v === true ? '' : v);
-  }
-  for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(c));
-  return e;
-}
-const $id = id => document.getElementById(id);
-const say = t => { if (typeof toast === 'function') toast(t); };
-function ls(k) { try { return localStorage.getItem(k) || ''; } catch (_) { return ''; } }
-function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (_) {} }
-function savedName() { return ls('sessao-nome').trim().slice(0, 24); }
 
-function savedLists() { try { const a = JSON.parse(ls(LS_LISTS)); return Array.isArray(a) ? a : []; } catch (_) { return []; } }
-function saveList(entry) {
-  const a = savedLists().filter(x => x.code !== entry.code);
-  a.unshift(entry);
-  lsSet(LS_LISTS, JSON.stringify(a.slice(0, 12)));
-}
-function forgetList(code) { lsSet(LS_LISTS, JSON.stringify(savedLists().filter(x => x.code !== code))); }
-
-let token = '';
-// Identificador anônimo deste aparelho: serve só para o bloqueio de quem foi expulso
-function deviceId() {
-  let d = ls('cine-device');
-  if (!/^[a-f0-9]{32}$/.test(d)) {
-    d = Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join('');
-    lsSet('cine-device', d);
-  }
-  return d;
-}
-async function api(path, opts = {}) {
-  const headers = { 'X-Device': deviceId(), ...(opts.body ? { 'Content-Type': 'application/json' } : {}) };
-  const tk = opts.token || token;
-  if (opts.auth !== false && tk) headers.Authorization = 'Bearer ' + tk;
-  let r;
-  try {
-    r = await fetch(API + path, { method: opts.method || 'GET', headers, body: opts.body ? JSON.stringify(opts.body) : undefined, keepalive: !!opts.keepalive });
-  } catch (_) { throw Object.assign(new Error('Sem conexão. Tente de novo.'), { status: 0 }); }
-  let data = null;
-  try { data = await r.json(); } catch (_) {}
-  if (!r.ok) throw Object.assign(new Error((data && data.error) || 'Algo deu errado.'), { status: r.status });
-  return data;
-}
-
-/* Ícones (SVG fixos, sem texto de fora) */
-const SVG = {
-  back:   '<path d="M15 5l-7 7 7 7"/>',
-  people: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14.2c2.6.1 4.5 1.9 4.5 5"/>',
-  film:   '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4"/>',
-  filter: '<path d="M3 5h18l-7 8.5V19l-4-2v-3.5z"/>',
-  pencil: '<path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 3L8 18.5z"/><path d="M14.5 6l3.5 3.5"/>',
-  search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
-  share:  '<path d="M12 15V4M8 8l4-4 4 4"/><path d="M5 13v6h14v-6"/>',
-  bell:   '<path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15z"/><path d="M10 21.5a2.2 2.2 0 0 0 4 0"/>',
-  booth:  '<rect x="8" y="2.5" width="8" height="3.5" rx="1"/><path d="M6 21V8.5h12V21M3.5 21h17"/><path d="M9 15.5v-3a3 3 0 0 1 6 0v3z"/><path d="M9 18.5h6"/>',
-};
-function icon(name) {
-  const s = document.createElement('span');
-  s.className = 'ico';
-  s.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + SVG[name] + '</svg>';
-  return s;
-}
-
-const posterUrl = (p, size) => !p ? '' : p.startsWith('data:') ? p : IMG + (size || 'w342') + p;
-const dateTxt = t => new Date(t).toLocaleDateString('pt-BR');
-const runtimeTxt = m => m ? (m >= 60 ? Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + (m % 60) + 'min' : '') : m + 'min') : '';
-
-/* ---------- janelas ---------- */
-function openModal(content, onClose) {
-  const m = h('div', { class: 'cmodal', role: 'dialog', 'aria-modal': 'true' }, h('div', { class: 'cbox' }, content));
-  const close = () => { m.remove(); document.removeEventListener('keydown', key); if (onClose) onClose(); };
-  const key = e => { if (e.key === 'Escape') close(); };
-  m.addEventListener('mousedown', e => { if (e.target === m) close(); });
-  document.addEventListener('keydown', key);
-  document.body.append(m);
-  return { el: m, close };
-}
-
-// Formulário simples: devolve os valores digitados, ou null se cancelou
-function askForm({ title, text, fields, submit, onSubmit, extra, afterOpen }) {
-  return new Promise(resolve => {
-    const err = h('div', { class: 'err', role: 'alert' });
-    const inputs = fields.map(f => h('input', {
-      name: f.name, value: f.value || '', maxlength: f.max || 40, placeholder: f.placeholder || '',
-      class: f.code ? 'code' : '', autocomplete: 'off', autocapitalize: f.code ? 'characters' : 'words', spellcheck: 'false',
-    }));
-    const send = h('button', { class: 'cbtn lamp', type: 'submit' }, submit);
-    let done = false;
-    const form = h('form', {},
-      h('h3', {}, title), text ? h('p', {}, text) : null,
-      fields.map((f, i) => h('label', {}, f.label, inputs[i])), extra || null, err,
-      h('div', { class: 'actions' },
-        h('button', { class: 'cbtn', type: 'button', onclick: () => modal.close() }, 'Cancelar'), send));
-    form.onsubmit = async e => {
-      e.preventDefault();
-      const vals = {};
-      fields.forEach((f, i) => { vals[f.name] = inputs[i].value.trim(); });
-      if (fields.some((f, i) => !f.optional && !vals[f.name])) { err.textContent = 'Preencha todos os campos.'; return; }
-      send.disabled = true; err.textContent = '';
-      try { if (onSubmit) await onSubmit(vals); done = true; resolve(vals); modal.el.remove(); }
-      catch (ex) { err.textContent = ex.message; send.disabled = false; }
-    };
-    const modal = openModal(form, () => { if (!done) resolve(null); });
-    setTimeout(() => { if (afterOpen) afterOpen(); if (inputs[0]) inputs[0].focus(); }, 30);
-  });
-}
 
 /* ---------- entrada: três cartões (Em cartaz · Bilheteria · Listas) ---------- */
 let home = { loaded: false, lists: [], rooms: [] };   // lists: [{ entry, rooms, me }]
@@ -192,67 +81,6 @@ function renderHome() {
     if (document.hidden || (cat && !cat.classList.contains('hidden')) || (room && !room.classList.contains('hidden'))) return;
     loadHome();
   }, 20000);
-}
-
-// O título (— APRESENTA — / Cine Jusce / frase) só aparece ao abrir o app e nas transições; depois some e libera espaço aos cards
-let brandTimer = 0;
-function showBrand(ms) {
-  const b = document.querySelector('#home .brand'); if (!b) return;
-  clearTimeout(brandTimer);
-  b.classList.remove('gone'); void b.offsetWidth; b.classList.remove('fade');
-  brandTimer = setTimeout(() => {
-    b.classList.add('fade');
-    brandTimer = setTimeout(() => b.classList.add('gone'), 500);
-  }, ms || 3000);
-}
-
-// A bilheteria é um cartão que gira: o desenho da cabine na frente, os ingressos atrás
-function setBox(open) {
-  const flip = $id('flip'); if (!flip) return;
-  flip.classList.toggle('open', open);
-  flip.querySelector('.front').inert = open;   // o lado escondido não recebe toque nem foco
-  flip.querySelector('.back').inert = !open;
-}
-function setupFlip() {
-  const flip = $id('flip'); if (!flip) return;
-  flip.querySelector('.front').onclick = () => setBox(true);
-  // celular deitado: os ingressos já ficam à mostra, como nos outros cards (sem a cabine)
-  const land = matchMedia('(orientation: landscape) and (max-height: 500px)');
-  const sync = () => setBox(land.matches || location.hash.length > 1);
-  land.addEventListener('change', sync);
-  sync(); // quem chega por convite também já vê os ingressos
-}
-
-// Os três cartões: no celular deslizam de lado (os vizinhos aparecem 25%); no computador ficam lado a lado
-function setupDeck() {
-  const deck = $id('deck'), dots = $id('deckDots');
-  if (!deck || !dots) return;
-  const panels = [...deck.children];
-  const names = ['Em cartaz', 'Bilheteria', 'Listas'];
-  const mq = matchMedia('(min-width: 900px), (orientation: landscape) and (max-height: 500px)'); // PC e celular deitado: os três cards inteiros, sem carrossel
-  let active = 1, raf = 0;
-  const goTo = (i, smooth) => {
-    const p = panels[i];
-    deck.scrollTo({ left: p.offsetLeft + p.offsetWidth / 2 - deck.clientWidth / 2, behavior: smooth ? 'smooth' : 'auto' });
-  };
-  dots.replaceChildren(...panels.map((_, i) => h('button', { type: 'button', 'aria-label': names[i], onclick: () => goTo(i, true) })));
-  panels.forEach((p, i) => { p.querySelector('.pcover').onclick = () => goTo(i, true); });
-  deck.addEventListener('click', e => { if (e.target.closest('.boothbtn')) { goTo(1, true); setBox(true); } }); // a bilheteria leva aos ingressos
-  const update = () => {
-    if (mq.matches) { panels.forEach(p => { p.classList.remove('off'); p.firstElementChild.inert = false; }); return; }
-    const mid = deck.scrollLeft + deck.clientWidth / 2;
-    let best = 0, bd = Infinity;
-    panels.forEach((p, i) => { const d = Math.abs(p.offsetLeft + p.offsetWidth / 2 - mid); if (d < bd) { bd = d; best = i; } });
-    if (active === 1 && best !== 1) setBox(false); // saiu da bilheteria: ela volta a mostrar a cabine
-    active = best;
-    panels.forEach((p, i) => { p.classList.toggle('off', i !== best); p.firstElementChild.inert = i !== best; }); // vizinho: só o toque na borda
-    [...dots.children].forEach((d, i) => d.setAttribute('aria-current', String(i === best)));
-  };
-  deck.addEventListener('scroll', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(update); }, { passive: true });
-  const start = () => { if (!mq.matches) goTo(1, false); update(); };
-  addEventListener('resize', () => { if (!mq.matches) goTo(active, false); update(); });
-  requestAnimationFrame(start);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(start);
 }
 
 // Entrar numa sala aberta direto da tela inicial
@@ -339,9 +167,11 @@ let filter = 'all', sort = 'recent';
 let searchTimer = 0, searchSeq = 0, pollTimer = 0;
 let query = '';
 let results = null;
+const { pushOn, togglePush, syncPush } = CineCat.createPush({ getCur: () => cur, renderHead: () => renderHead() });
+const { isOwner, shareList, manageList } = CineCat.createManage({ getCur: () => cur, renderHead: () => renderHead() });
 
 async function openList(entry) {
-  token = entry.token;
+  setToken(entry.token);
   let data;
   try { data = await api('/api/lists/' + entry.code); }
   catch (e) {
@@ -373,7 +203,7 @@ function closeList() {
   clearInterval(pollTimer);
   const el = $id('catalog'); if (el) el.classList.add('hidden');
   history.replaceState(null, '', location.pathname);
-  cur = null; token = '';
+  cur = null; setToken('');
   renderHome();
   showBrand(2400); // voltar ao início é uma transição
 }
@@ -438,86 +268,6 @@ function renderHead() {
       isOwner() ? h('button', { class: 'ibtn lamp', onclick: shareList, 'aria-label': 'Convidar amigos', title: 'Convidar' }, icon('share')) : null));
 }
 
-/* ---------- avisos (notificação push) ---------- */
-// Avisa quando um amigo abre uma sala numa lista. Funciona no Chrome/Edge/Firefox e, no iPhone,
-// só com o app instalado na Tela de Início (iOS 16.4 ou mais novo).
-const LS_PUSH = 'cine-avisos'; // códigos das listas com avisos ligados neste aparelho
-const PUSH_OK = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && location.protocol !== 'file:';
-const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const isInstalled = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
-function pushCodes() { try { const a = JSON.parse(ls(LS_PUSH)); return Array.isArray(a) ? a : []; } catch (_) { return []; } }
-function setPushCodes(a) { lsSet(LS_PUSH, JSON.stringify([...new Set(a)])); }
-const pushOn = code => PUSH_OK && Notification.permission === 'granted' && pushCodes().includes(code);
-function keyBytes(b64u) {
-  const s = b64u.replace(/-/g, '+').replace(/_/g, '/');
-  return Uint8Array.from(atob(s + '='.repeat((4 - (s.length % 4)) % 4)), c => c.charCodeAt(0));
-}
-async function pushSubscription(create) {
-  const reg = await navigator.serviceWorker.ready;
-  let sub = await reg.pushManager.getSubscription();
-  if (!sub && create) {
-    const { key } = await api('/api/push-key', { auth: false });
-    sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(key) });
-  }
-  return sub;
-}
-async function togglePush() {
-  if (!cur) return;
-  const code = cur.code;
-  if (pushOn(code)) { // desligar
-    try {
-      const sub = await pushSubscription(false);
-      if (sub) await api('/api/lists/' + code + '/push', { method: 'DELETE', token: cur.token, body: { endpoint: sub.endpoint } });
-    } catch (_) {}
-    setPushCodes(pushCodes().filter(c => c !== code));
-    renderHead();
-    say('Avisos desligados nesta lista');
-    return;
-  }
-  if (!PUSH_OK) {
-    say(isIOS && !isInstalled()
-      ? 'No iPhone, toque em Compartilhar → Adicionar à Tela de Início e abra o Cine Jusce por lá.'
-      : 'Este navegador não permite avisos.');
-    return;
-  }
-  try {
-    if (Notification.permission === 'denied') { say('Os avisos estão bloqueados. Libere nas configurações do navegador.'); return; }
-    const perm = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission(); // precisa vir de um toque
-    if (perm !== 'granted') { say('Sem permissão, sem avisos.'); return; }
-    const sub = (await pushSubscription(true)).toJSON();
-    await api('/api/lists/' + code + '/push', { method: 'POST', token: cur.token, body: { endpoint: sub.endpoint, keys: sub.keys } });
-    setPushCodes([...pushCodes(), code]);
-    renderHead();
-    say('Avisos ligados: você será avisado quando um amigo abrir uma sala');
-  } catch (e) { say(e.message || 'Não consegui ligar os avisos.'); }
-}
-// Ao abrir o app, renova as inscrições (o navegador pode ter trocado a chave do aparelho)
-async function syncPush() {
-  const codes = pushCodes();
-  if (!codes.length || !PUSH_OK || Notification.permission !== 'granted') return;
-  try {
-    const sub = await pushSubscription(false);
-    if (!sub) { setPushCodes([]); return; }
-    const j = sub.toJSON();
-    for (const code of codes) {
-      const s = savedLists().find(x => x.code === code);
-      if (!s) { setPushCodes(pushCodes().filter(c => c !== code)); continue; }
-      await api('/api/lists/' + code + '/push', { method: 'POST', token: s.token, body: { endpoint: j.endpoint, keys: j.keys } })
-        .catch(e => { if (e.status === 401 || e.status === 404) setPushCodes(pushCodes().filter(c => c !== code)); });
-    }
-  } catch (_) {}
-}
-// Tocou no aviso com o app já aberto: vai para a sala, a não ser que você já esteja em uma
-if (PUSH_OK) navigator.serviceWorker.addEventListener('message', ev => {
-  const d = ev.data;
-  if (!d || d.type !== 'abrir-sala' || typeof d.url !== 'string') return;
-  if (typeof role !== 'undefined' && role) { say((d.title || 'Uma sala abriu') + (d.body ? ': ' + d.body : '')); return; }
-  const to = new URL(d.url, location.href);
-  if (to.origin !== location.origin) return;
-  location.href = to.href;
-  location.reload();
-});
-
 /* ---------- filtros e ordem (menu ao lado da busca) ---------- */
 function toggleFilters(open) {
   const p = $id('fpanel'), b = $id('btnFilter');
@@ -559,7 +309,6 @@ function renderGrid() {
 }
 
 /* ---------- salas ao vivo (cartas) ---------- */
-const roomLabel = r => r.name || 'Sala de ' + (r.host_name || 'alguém');
 
 function renderLive() {
   const rooms = cur.rooms || [];
@@ -736,17 +485,6 @@ async function addMovie(id) {
   } catch (e) { say(e.message); return false; }
 }
 
-/* ---------- trailer dentro do site ---------- */
-function trailerPlayer(key, onBack) {
-  const url = 'https://www.youtube.com/watch?v=' + encodeURIComponent(key);
-  return h('div', { class: 'tplayer' },
-    h('div', { class: 'tframe' }, h('iframe', { src: 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(key) + '?autoplay=1&rel=0&playsinline=1', title: 'Trailer',
-      allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen', allowfullscreen: '', referrerpolicy: 'strict-origin-when-cross-origin' })),
-    h('div', { class: 'tbar' }, h('button', { class: 'cbtn', type: 'button', onclick: onBack }, '← Voltar'),
-      h('a', { href: url, target: '_blank', rel: 'noopener' }, 'Não abre? Abrir no YouTube')));
-}
-const trailerRow = (key, onOpen) => key ? h('div', {}, h('b', {}, 'Trailer'), h('button', { class: 'linkbtn', type: 'button', onclick: onOpen }, '▶ Ver trailer')) : null;
-
 /* ---------- detalhe do filme ---------- */
 async function showDetail(m, listed) {
   const box = h('div', { class: 'body' }, h('div', { class: 'det-loading' }, 'Carregando…'));
@@ -814,54 +552,6 @@ async function showDetail(m, listed) {
 }
 
 const voteTxt = m => (m.my_vote ? '★ Quero ver' : '☆ Quero ver') + (m.votes ? ' (' + m.votes + ')' : '');
-
-/* ---------- compartilhar ---------- */
-const isOwner = () => !!(cur && cur.me && cur.owner_id && cur.owner_id === cur.me.id);
-
-// Gera um convite de uso único (vale 24 h) e entrega o link
-async function shareList() {
-  let inv;
-  try { inv = await api('/api/lists/' + cur.code + '/invites', { method: 'POST', body: {} }); }
-  catch (e) { say(e.message); return; }
-  const link = location.origin + location.pathname + '?lista=' + cur.code + '&convite=' + inv.invite;
-  if (navigator.share && matchMedia('(pointer:coarse)').matches) {
-    try { await navigator.share({ title: 'Cine Jusce', text: 'Entre na lista "' + cur.name + '" no Cine Jusce (link de uso único):', url: link }); } catch (_) {}
-    return;
-  }
-  try { await navigator.clipboard.writeText(link); say('Convite copiado. Vale para 1 pessoa, por 24 horas.'); }
-  catch (_) { prompt('Copie o convite (1 pessoa, 24 horas):', link); }
-}
-
-// Painel do dono: só por convite, remover e bloquear
-function manageList() {
-  const box = h('div', { class: 'manage' });
-  const draw = () => {
-    const others = cur.members.filter(m => m.id !== cur.owner_id);
-    const only = h('input', { type: 'checkbox' });
-    only.checked = !!cur.require_invite;
-    only.onchange = async () => {
-      try { await api('/api/lists/' + cur.code, { method: 'PATCH', body: { require_invite: only.checked } }); cur.require_invite = only.checked ? 1 : 0; }
-      catch (e) { only.checked = !only.checked; say(e.message); }
-    };
-    box.replaceChildren(
-      h('h3', {}, 'Gerenciar lista'),
-      h('label', { class: 'chk' }, only, ' Só entra quem tiver convite'),
-      h('p', {}, 'Cada convite vale para uma pessoa e vence em 24 horas.'),
-      ...(others.length ? others.map(m => h('div', { class: 'mrow' }, h('span', {}, m.name),
-        h('button', { class: 'cbtn', type: 'button', onclick: () => kick(m, false) }, 'Remover'),
-        h('button', { class: 'cbtn', type: 'button', onclick: () => kick(m, true) }, 'Bloquear'))) : [h('p', {}, 'Ninguém além de você, por enquanto.')]),
-      h('div', { class: 'actions' }, h('button', { class: 'cbtn', type: 'button', onclick: () => modal.close() }, 'Fechar')));
-  };
-  const kick = async (m, block) => {
-    if (!confirm((block ? 'Bloquear ' : 'Remover ') + m.name + '?' + (block ? ' Esse aparelho não poderá voltar.' : ''))) return;
-    try {
-      await api('/api/lists/' + cur.code + '/members/' + m.id, { method: 'DELETE', body: { block } });
-      cur.members = cur.members.filter(x => x.id !== m.id); renderHead(); draw();
-    } catch (e) { say(e.message); }
-  };
-  const modal = openModal(box);
-  draw();
-}
 
 /* ---------- início ---------- */
 // Volta como anfitrião: recupera de qual lista e filme era a sala

@@ -20,7 +20,7 @@ jobs:
       - name: Análise estática (Semgrep)
         run: |
           pipx install semgrep
-          semgrep scan --config p/javascript --config p/owasp-top-ten --error --quiet worker.js push.js catalog.js sw.js
+          semgrep scan --config p/javascript --config p/owasp-top-ten --error --quiet worker.js push.js src core.js room*.js catalog*.js sw.js
       - name: Dependências e configuração (Trivy)
         uses: aquasecurity/trivy-action@0.28.0
         with:

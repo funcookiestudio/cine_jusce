@@ -1,0 +1,581 @@
+{
+ "total": 115,
+ "fonte": "index.html da Fase 4 (checkpoint fase5-0), script inline da sala",
+ "names": [
+  {
+   "name": "$",
+   "kind": "const (fn)",
+   "line": 257
+  },
+  {
+   "name": "PREFIX",
+   "kind": "const",
+   "line": 258
+  },
+  {
+   "name": "peer",
+   "kind": "let",
+   "line": 259
+  },
+  {
+   "name": "role",
+   "kind": "let",
+   "line": 259
+  },
+  {
+   "name": "stream",
+   "kind": "let",
+   "line": 259
+  },
+  {
+   "name": "conns",
+   "kind": "let",
+   "line": 259
+  },
+  {
+   "name": "myConn",
+   "kind": "let",
+   "line": 259
+  },
+  {
+   "name": "myName",
+   "kind": "let",
+   "line": 259
+  },
+  {
+   "name": "screenCalls",
+   "kind": "let",
+   "line": 260
+  },
+  {
+   "name": "canShareScreen",
+   "kind": "const",
+   "line": 261
+  },
+  {
+   "name": "SPEAKER_SVG",
+   "kind": "const",
+   "line": 262
+  },
+  {
+   "name": "VOICE_OPUS",
+   "kind": "const",
+   "line": 267
+  },
+  {
+   "name": "SCREEN_OPUS",
+   "kind": "const",
+   "line": 268
+  },
+  {
+   "name": "QUALITY",
+   "kind": "const",
+   "line": 270
+  },
+  {
+   "name": "quality",
+   "kind": "let",
+   "line": 271
+  },
+  {
+   "name": "TURN_CREDENTIALS_URL",
+   "kind": "const",
+   "line": 282
+  },
+  {
+   "name": "EXTRA_TURN",
+   "kind": "const",
+   "line": 285
+  },
+  {
+   "name": "ICE_CONFIG",
+   "kind": "const",
+   "line": 286
+  },
+  {
+   "name": "icePromise",
+   "kind": "let",
+   "line": 291
+  },
+  {
+   "name": "privateMode",
+   "kind": "const (fn)",
+   "line": 293
+  },
+  {
+   "name": "getIceConfig",
+   "kind": "async function",
+   "line": 294
+  },
+  {
+   "name": "getIceBase",
+   "kind": "function",
+   "line": 299
+  },
+  {
+   "name": "tuneOpus",
+   "kind": "function",
+   "line": 314
+  },
+  {
+   "name": "voiceSdp",
+   "kind": "const (fn)",
+   "line": 326
+  },
+  {
+   "name": "tuneVideoStart",
+   "kind": "function",
+   "line": 328
+  },
+  {
+   "name": "screenSdp",
+   "kind": "const (fn)",
+   "line": 338
+  },
+  {
+   "name": "tuneSenders",
+   "kind": "function",
+   "line": 341
+  },
+  {
+   "name": "actx",
+   "kind": "let",
+   "line": 367
+  },
+  {
+   "name": "micReady",
+   "kind": "let",
+   "line": 367
+  },
+  {
+   "name": "micTrack",
+   "kind": "let",
+   "line": 367
+  },
+  {
+   "name": "selfAnalyser",
+   "kind": "let",
+   "line": 367
+  },
+  {
+   "name": "ensureAudioCtx",
+   "kind": "function",
+   "line": 369
+  },
+  {
+   "name": "getMic",
+   "kind": "async function",
+   "line": 373
+  },
+  {
+   "name": "makeAnalyser",
+   "kind": "function",
+   "line": 393
+  },
+  {
+   "name": "buf",
+   "kind": "const",
+   "line": 401
+  },
+  {
+   "name": "level",
+   "kind": "function",
+   "line": 402
+  },
+  {
+   "name": "people",
+   "kind": "const",
+   "line": 414
+  },
+  {
+   "name": "updateCount",
+   "kind": "function",
+   "line": 416
+  },
+  {
+   "name": "setupMuteBtn",
+   "kind": "function",
+   "line": 418
+  },
+  {
+   "name": "cleanName",
+   "kind": "const (fn)",
+   "line": 430
+  },
+  {
+   "name": "cleanMsg",
+   "kind": "const (fn)",
+   "line": 431
+  },
+  {
+   "name": "person",
+   "kind": "function",
+   "line": 433
+  },
+  {
+   "name": "removePerson",
+   "kind": "function",
+   "line": 459
+  },
+  {
+   "name": "setupVoice",
+   "kind": "function",
+   "line": 467
+  },
+  {
+   "name": "watchDrop",
+   "kind": "function",
+   "line": 482
+  },
+  {
+   "name": "callVoice",
+   "kind": "async function",
+   "line": 492
+  },
+  {
+   "name": "onCall",
+   "kind": "function",
+   "line": 499
+  },
+  {
+   "name": "screenCall",
+   "kind": "let",
+   "line": 529
+  },
+  {
+   "name": "videoWatchdog",
+   "kind": "let",
+   "line": 529
+  },
+  {
+   "name": "videoArrived",
+   "kind": "function",
+   "line": 530
+  },
+  {
+   "name": "netInfo",
+   "kind": "async function",
+   "line": 537
+  },
+  {
+   "name": "checkVideo",
+   "kind": "async function",
+   "line": 554
+  },
+  {
+   "name": "genCode",
+   "kind": "const (fn)",
+   "line": 568
+  },
+  {
+   "name": "readName",
+   "kind": "function",
+   "line": 572
+  },
+  {
+   "name": "showRoom",
+   "kind": "function",
+   "line": 575
+  },
+  {
+   "name": "showEmpty",
+   "kind": "function",
+   "line": 585
+  },
+  {
+   "name": "setStatus",
+   "kind": "function",
+   "line": 593
+  },
+  {
+   "name": "toastTimer",
+   "kind": "let",
+   "line": 595
+  },
+  {
+   "name": "toast",
+   "kind": "function",
+   "line": 596
+  },
+  {
+   "name": "tab",
+   "kind": "let",
+   "line": 601
+  },
+  {
+   "name": "unread",
+   "kind": "let",
+   "line": 601
+  },
+  {
+   "name": "showTab",
+   "kind": "function",
+   "line": 602
+  },
+  {
+   "name": "log",
+   "kind": "function",
+   "line": 610
+  },
+  {
+   "name": "countTxt",
+   "kind": "const (fn)",
+   "line": 618
+  },
+  {
+   "name": "HOST_KEY",
+   "kind": "const",
+   "line": 622
+  },
+  {
+   "name": "savedHostRoom",
+   "kind": "function",
+   "line": 623
+  },
+  {
+   "name": "rememberHostRoom",
+   "kind": "function",
+   "line": 624
+  },
+  {
+   "name": "hostRejoin",
+   "kind": "let",
+   "line": 625
+  },
+  {
+   "name": "startHost",
+   "kind": "async function",
+   "line": 626
+  },
+  {
+   "name": "relay",
+   "kind": "function",
+   "line": 717
+  },
+  {
+   "name": "blockedDevs",
+   "kind": "const",
+   "line": 720
+  },
+  {
+   "name": "entryRows",
+   "kind": "const",
+   "line": 721
+  },
+  {
+   "name": "askEntry",
+   "kind": "function",
+   "line": 722
+  },
+  {
+   "name": "dropEntry",
+   "kind": "function",
+   "line": 734
+  },
+  {
+   "name": "addKick",
+   "kind": "function",
+   "line": 735
+  },
+  {
+   "name": "videoBitrate",
+   "kind": "function",
+   "line": 752
+  },
+  {
+   "name": "retuneVideo",
+   "kind": "async function",
+   "line": 757
+  },
+  {
+   "name": "roomLocked",
+   "kind": "let",
+   "line": 770
+  },
+  {
+   "name": "lockedOut",
+   "kind": "let",
+   "line": 770
+  },
+  {
+   "name": "NET_ERRORS",
+   "kind": "const",
+   "line": 774
+  },
+  {
+   "name": "onServerTrouble",
+   "kind": "function",
+   "line": 775
+  },
+  {
+   "name": "keepSignaling",
+   "kind": "function",
+   "line": 786
+  },
+  {
+   "name": "callScreen",
+   "kind": "function",
+   "line": 792
+  },
+  {
+   "name": "shareScreen",
+   "kind": "async function",
+   "line": 802
+  },
+  {
+   "name": "blackTimer",
+   "kind": "let",
+   "line": 834
+  },
+  {
+   "name": "blackCount",
+   "kind": "let",
+   "line": 834
+  },
+  {
+   "name": "blackCanvas",
+   "kind": "const",
+   "line": 835
+  },
+  {
+   "name": "frameIsBlack",
+   "kind": "function",
+   "line": 837
+  },
+  {
+   "name": "watchBlack",
+   "kind": "function",
+   "line": 847
+  },
+  {
+   "name": "stopBlackWatch",
+   "kind": "function",
+   "line": 860
+  },
+  {
+   "name": "updateQualityBtn",
+   "kind": "function",
+   "line": 863
+  },
+  {
+   "name": "setQuality",
+   "kind": "async function",
+   "line": 867
+  },
+  {
+   "name": "paused",
+   "kind": "let",
+   "line": 880
+  },
+  {
+   "name": "pausedBy",
+   "kind": "let",
+   "line": 880
+  },
+  {
+   "name": "setPaused",
+   "kind": "function",
+   "line": 881
+  },
+  {
+   "name": "togglePause",
+   "kind": "function",
+   "line": 894
+  },
+  {
+   "name": "stopShare",
+   "kind": "function",
+   "line": 902
+  },
+  {
+   "name": "startGuest",
+   "kind": "async function",
+   "line": 914
+  },
+  {
+   "name": "curtainTimer",
+   "kind": "let",
+   "line": 986
+  },
+  {
+   "name": "setCurtain",
+   "kind": "function",
+   "line": 987
+  },
+  {
+   "name": "reduceMotion",
+   "kind": "const",
+   "line": 993
+  },
+  {
+   "name": "theme",
+   "kind": "const (fn)",
+   "line": 994
+  },
+  {
+   "name": "transMs",
+   "kind": "const (fn)",
+   "line": 996
+  },
+  {
+   "name": "THEME_TEXT",
+   "kind": "const",
+   "line": 998
+  },
+  {
+   "name": "applyTheme",
+   "kind": "function",
+   "line": 1003
+  },
+  {
+   "name": "enter",
+   "kind": "function",
+   "line": 1013
+  },
+  {
+   "name": "pendingEnter",
+   "kind": "let",
+   "line": 1034
+  },
+  {
+   "name": "updateAvatar",
+   "kind": "function",
+   "line": 1035
+  },
+  {
+   "name": "openProfile",
+   "kind": "function",
+   "line": 1041
+  },
+  {
+   "name": "themeBefore",
+   "kind": "let",
+   "line": 1073
+  },
+  {
+   "name": "previewTimer",
+   "kind": "let",
+   "line": 1073
+  },
+  {
+   "name": "previewTheme",
+   "kind": "function",
+   "line": 1074
+  },
+  {
+   "name": "revertTheme",
+   "kind": "function",
+   "line": 1087
+  },
+  {
+   "name": "cursorTimer",
+   "kind": "let",
+   "line": 1128
+  },
+  {
+   "name": "updateMicBtn",
+   "kind": "function",
+   "line": 1144
+  }
+ ]
+}

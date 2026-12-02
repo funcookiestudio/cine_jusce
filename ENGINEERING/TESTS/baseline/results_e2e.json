@@ -14,38 +14,38 @@
  {
   "id": "B03",
   "area": "Criar lista pela interface",
-  "status": "FALHOU",
-  "note": "erro: Page.wait_for_selector: Timeout 8000ms exceeded."
+  "status": "APROVADO",
+  "note": "lista FA5NUQ72 aberta no catálogo"
  },
  {
   "id": "B04",
   "area": "Identificação do aparelho e do membro",
-  "status": "FALHOU",
-  "note": "erro: the JSON object must be str, bytes or bytearray, not NoneType"
+  "status": "APROVADO",
+  "note": "cine-device (32 hex), token salvo, X-Device em todas as chamadas"
  },
  {
   "id": "B05",
   "area": "Persistência e recuperação",
-  "status": "FALHOU",
-  "note": "erro: Page.wait_for_selector: Timeout 8000ms exceeded."
+  "status": "APROVADO",
+  "note": "lista volta após recarregar, pelo cartão e pelo link ?lista="
  },
  {
   "id": "B06",
   "area": "Permissões do dono na interface",
-  "status": "FALHOU",
-  "note": "asserção"
+  "status": "APROVADO",
+  "note": "dono vê Gerenciar e Convidar"
  },
  {
   "id": "B07",
   "area": "Convite de uso único (gerar)",
-  "status": "FALHOU",
-  "note": "erro: Page.click: Timeout 30000ms exceeded."
+  "status": "APROVADO",
+  "note": "link ?lista=…&convite=… copiado"
  },
  {
   "id": "B08",
   "area": "Entrar pelo link de convite",
-  "status": "FALHOU",
-  "note": "erro: 'url'"
+  "status": "APROVADO",
+  "note": "convidada entrou; convite some da URL"
  },
  {
   "id": "B09",
@@ -56,44 +56,44 @@
  {
   "id": "B10",
   "area": "Convite já usado é recusado",
-  "status": "FALHOU",
-  "note": "erro: 'url'"
+  "status": "APROVADO",
+  "note": "mensagem exibida, sem formulário"
  },
  {
   "id": "B11",
   "area": "Remover membro: lista de membros na interface do dono",
-  "status": "FALHOU",
-  "note": "erro: Page.wait_for_selector: Timeout 30000ms exceeded."
+  "status": "APROVADO",
+  "note": "membros aparecem no painel"
  },
  {
   "id": "B11b",
   "area": "Remover membro: efeito no servidor e na interface do membro",
-  "status": "FALHOU",
-  "note": "erro: 'code'"
+  "status": "APROVADO",
+  "note": "removida perde acesso e a lista é esquecida (remoção feita por API)"
  },
  {
   "id": "B12",
   "area": "Bloquear aparelho: efeito e tentativa de voltar",
-  "status": "FALHOU",
-  "note": "erro: 'code'"
+  "status": "APROVADO",
+  "note": "bloqueado barrado com convite novo e mesmo aparelho (bloqueio feito por API)"
  },
  {
   "id": "B13",
   "area": "Filmes na lista (dados) e votos via API",
-  "status": "FALHOU",
-  "note": "erro: 'code'"
+  "status": "PARCIAL",
+  "note": "filme inserido direto no banco aparece como cartão; adicionar pela busca depende do TMDB (sem chave/internet aqui)"
  },
  {
   "id": "B14",
   "area": "Busca TMDB",
   "status": "NÃO EXECUTADO",
-  "note": "HTTP 503: sem chave TMDB/internet no ambiente de teste"
+  "note": "HTTP 500: sem chave TMDB/internet no ambiente de teste"
  },
  {
   "id": "S01",
   "area": "Criar sala (anfitrião)",
   "status": "SIMULADO",
-  "note": "sala NLNTC6 aberta; controles de porta visíveis (PeerJS simulado)"
+  "note": "sala UMEAA9 aberta; controles de porta visíveis (PeerJS simulado)"
  },
  {
   "id": "S02",

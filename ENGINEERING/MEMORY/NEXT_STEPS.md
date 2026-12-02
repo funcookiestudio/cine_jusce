@@ -1,4 +1,8 @@
 # Próximos passos
+0000000. Fase 5.0–5.3 prontas; 5.4–5.7 (voz, vídeo/tela, anfitrião/convidado, boot) aguardam autorização e exigem sessão real com 2 pessoas. Fases 3, 4 e 5.0–5.3 sem commit ("push" quando quiser).
+000000. (superado) Fase 5 só diagnóstico: aguardar autorização (etapas 5.0–5.3 sem WebRTC; 5.4–5.7 exigem sessão real com 2 pessoas). Sugerido: "push" das Fases 3 e 4 antes.
+00000. Fases 3 e 4 prontas, sem commit ("push" quando quiser); autorizar Fase 5.
+0000. Fase 3 pronta, sem commit ("push" quando quiser); autorizar Fase 4.
 000. Fase 2 pronta, sem commit; autorizar Fase 3 (front). Ao fazer "push", conferir o primeiro deploy (src/ no bundle).
 00. P1/B11 corrigido (aguarda commit "push"). Falta autorizar Fase 2.
 0. Aprovar (ou ajustar) a Fase 1 da migração (ver `REPORTS/ARCHITECTURE_AUDIT.md`, seção 13).
