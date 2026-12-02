@@ -1,6 +1,7 @@
 # Arquivos que NÃO devem ser publicados como parte do site
 worker.js
 push.js
+src
 wrangler.jsonc
 .assetsignore
 .git
@@ -8,3 +9,5 @@ wrangler.jsonc
 node_modules
 .wrangler
 README.md
+ENGINEERING
+.github

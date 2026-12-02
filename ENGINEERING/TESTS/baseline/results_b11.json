@@ -1,0 +1,68 @@
+[
+ {
+  "id": "M1",
+  "teste": "Lista vazia: mensagem e nenhum botão",
+  "status": "APROVADO",
+  "nota": ""
+ },
+ {
+  "id": "M2",
+  "teste": "Painel traz título, \"só por convite\" e Fechar",
+  "status": "APROVADO",
+  "nota": ""
+ },
+ {
+  "id": "M3",
+  "teste": "Vários participantes: 3 linhas com nomes",
+  "status": "APROVADO",
+  "nota": "Gerenciar lista | Só entra quem tiver convite |  | Cada convite vale para uma pessoa e ven"
+ },
+ {
+  "id": "M4",
+  "teste": "Dono (Dona) não aparece como removível",
+  "status": "APROVADO",
+  "nota": ""
+ },
+ {
+  "id": "M5",
+  "teste": "Cada linha tem Remover e Bloquear",
+  "status": "APROVADO",
+  "nota": ""
+ },
+ {
+  "id": "M6",
+  "teste": "Remover (UI): linha some e servidor concorda",
+  "status": "APROVADO",
+  "nota": "['Dona', 'Beto', 'Caio']"
+ },
+ {
+  "id": "M7",
+  "teste": "Bloquear (UI): linha some e servidor concorda",
+  "status": "APROVADO",
+  "nota": "['Dona', 'Caio']"
+ },
+ {
+  "id": "M8",
+  "teste": "Cabeçalho atualizado após operações (sem Ana/Beto)",
+  "status": "APROVADO",
+  "nota": ""
+ },
+ {
+  "id": "M9",
+  "teste": "Removendo o último: volta a \"Ninguém além de você\"",
+  "status": "APROVADO",
+  "nota": ""
+ },
+ {
+  "id": "M10",
+  "teste": "Caixa \"só por convite\" grava no servidor",
+  "status": "APROVADO",
+  "nota": ""
+ },
+ {
+  "id": "M11",
+  "teste": "Nenhum erro de JavaScript",
+  "status": "APROVADO",
+  "nota": "[]"
+ }
+]

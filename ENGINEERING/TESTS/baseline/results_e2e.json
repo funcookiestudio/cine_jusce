@@ -1,0 +1,170 @@
+[
+ {
+  "id": "B01",
+  "area": "Carregamento inicial",
+  "status": "APROVADO",
+  "note": "3 cartões, sem erros de página (CDN/fontes bloqueados por falta de internet)"
+ },
+ {
+  "id": "B02",
+  "area": "PWA: manifest e service worker",
+  "status": "APROVADO",
+  "note": "manifest e sw.js servidos; registros do SW: 1"
+ },
+ {
+  "id": "B03",
+  "area": "Criar lista pela interface",
+  "status": "FALHOU",
+  "note": "erro: Page.wait_for_selector: Timeout 8000ms exceeded."
+ },
+ {
+  "id": "B04",
+  "area": "Identificação do aparelho e do membro",
+  "status": "FALHOU",
+  "note": "erro: the JSON object must be str, bytes or bytearray, not NoneType"
+ },
+ {
+  "id": "B05",
+  "area": "Persistência e recuperação",
+  "status": "FALHOU",
+  "note": "erro: Page.wait_for_selector: Timeout 8000ms exceeded."
+ },
+ {
+  "id": "B06",
+  "area": "Permissões do dono na interface",
+  "status": "FALHOU",
+  "note": "asserção"
+ },
+ {
+  "id": "B07",
+  "area": "Convite de uso único (gerar)",
+  "status": "FALHOU",
+  "note": "erro: Page.click: Timeout 30000ms exceeded."
+ },
+ {
+  "id": "B08",
+  "area": "Entrar pelo link de convite",
+  "status": "FALHOU",
+  "note": "erro: 'url'"
+ },
+ {
+  "id": "B09",
+  "area": "Permissões de membro comum",
+  "status": "APROVADO",
+  "note": "sem Gerenciar nem Convidar"
+ },
+ {
+  "id": "B10",
+  "area": "Convite já usado é recusado",
+  "status": "FALHOU",
+  "note": "erro: 'url'"
+ },
+ {
+  "id": "B11",
+  "area": "Remover membro: lista de membros na interface do dono",
+  "status": "FALHOU",
+  "note": "erro: Page.wait_for_selector: Timeout 30000ms exceeded."
+ },
+ {
+  "id": "B11b",
+  "area": "Remover membro: efeito no servidor e na interface do membro",
+  "status": "FALHOU",
+  "note": "erro: 'code'"
+ },
+ {
+  "id": "B12",
+  "area": "Bloquear aparelho: efeito e tentativa de voltar",
+  "status": "FALHOU",
+  "note": "erro: 'code'"
+ },
+ {
+  "id": "B13",
+  "area": "Filmes na lista (dados) e votos via API",
+  "status": "FALHOU",
+  "note": "erro: 'code'"
+ },
+ {
+  "id": "B14",
+  "area": "Busca TMDB",
+  "status": "NÃO EXECUTADO",
+  "note": "HTTP 503: sem chave TMDB/internet no ambiente de teste"
+ },
+ {
+  "id": "S01",
+  "area": "Criar sala (anfitrião)",
+  "status": "SIMULADO",
+  "note": "sala NLNTC6 aberta; controles de porta visíveis (PeerJS simulado)"
+ },
+ {
+  "id": "S02",
+  "area": "Entrada com aprovação",
+  "status": "SIMULADO",
+  "note": "espera -> aceita -> entra; contagem 2 no anfitrião"
+ },
+ {
+  "id": "S03",
+  "area": "Chat",
+  "status": "SIMULADO",
+  "note": "mensagens nos dois sentidos"
+ },
+ {
+  "id": "S04",
+  "area": "Recusar entrada",
+  "status": "SIMULADO",
+  "note": "convidado vê \"Entrada recusada\"; sala continua com 2"
+ },
+ {
+  "id": "S05",
+  "area": "Remover participante",
+  "status": "SIMULADO",
+  "note": "removida vê \"Você saiu da sala\""
+ },
+ {
+  "id": "S06",
+  "area": "Bloquear participante e voltar",
+  "status": "SIMULADO",
+  "note": "bloqueado barrado ao voltar com o mesmo aparelho"
+ },
+ {
+  "id": "S07",
+  "area": "Sala trancada",
+  "status": "SIMULADO",
+  "note": "nova pessoa vê \"Sala trancada\""
+ },
+ {
+  "id": "S08",
+  "area": "Sincronização de pausa",
+  "status": "SIMULADO",
+  "note": "pausa e retomada refletidas nos dois lados (mensagem, sem vídeo real)"
+ },
+ {
+  "id": "S09",
+  "area": "Só o anfitrião copia o link",
+  "status": "SIMULADO",
+  "note": "convidado recebe aviso e não copia"
+ },
+ {
+  "id": "S10",
+  "area": "Ocultar IP (relay)",
+  "status": "PARCIAL",
+  "note": "configuração ICE vira relay com TURN simulado; tráfego por relay real NÃO verificado"
+ },
+ {
+  "id": "S11",
+  "area": "Player de vídeo e compartilhamento",
+  "status": "NÃO EXECUTADO",
+  "note": "elemento <video> existe, mas getDisplayMedia/WebRTC de vídeo não rodam sem internet nem 2 pessoas reais"
+ },
+ {
+  "id": "S12",
+  "area": "Avisos push (entrega real)",
+  "status": "NÃO EXECUTADO",
+  "note": "precisa de serviço de push do navegador (FCM etc.) e internet; API de inscrição/revogação coberta por push_revocation.py (PARCIAL)"
+ },
+ {
+  "id": "X01",
+  "area": "Erros de JavaScript durante todos os testes",
+  "status": "APROVADO",
+  "note": "nenhum erro de página"
+ }
+]

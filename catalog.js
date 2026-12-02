@@ -847,9 +847,9 @@ function manageList() {
       h('h3', {}, 'Gerenciar lista'),
       h('label', { class: 'chk' }, only, ' Só entra quem tiver convite'),
       h('p', {}, 'Cada convite vale para uma pessoa e vence em 24 horas.'),
-      others.length ? others.map(m => h('div', { class: 'mrow' }, h('span', {}, m.name),
+      ...(others.length ? others.map(m => h('div', { class: 'mrow' }, h('span', {}, m.name),
         h('button', { class: 'cbtn', type: 'button', onclick: () => kick(m, false) }, 'Remover'),
-        h('button', { class: 'cbtn', type: 'button', onclick: () => kick(m, true) }, 'Bloquear'))) : h('p', {}, 'Ninguém além de você, por enquanto.'),
+        h('button', { class: 'cbtn', type: 'button', onclick: () => kick(m, true) }, 'Bloquear'))) : [h('p', {}, 'Ninguém além de você, por enquanto.')]),
       h('div', { class: 'actions' }, h('button', { class: 'cbtn', type: 'button', onclick: () => modal.close() }, 'Fechar')));
   };
   const kick = async (m, block) => {

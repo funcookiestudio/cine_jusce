@@ -1,0 +1,626 @@
+[
+[
+"cfg",
+200,
+"{\"turnstile_site_key\": null}",
+null,
+null,
+null
+],
+[
+"pushkey",
+200,
+"{\"key\": \"<x>\"}",
+null,
+null,
+null
+],
+[
+"cfg sem origin",
+403,
+"{\"error\": \"não permitido\"}",
+null,
+null,
+null
+],
+[
+"origem estranha",
+403,
+"{\"error\": \"não permitido\"}",
+null,
+null,
+null
+],
+[
+"options",
+204,
+"null",
+null,
+null,
+null
+],
+[
+"turn sem origem ok",
+403,
+"[]",
+null,
+null,
+null
+],
+[
+"turn",
+503,
+"[]",
+null,
+null,
+null
+],
+[
+"search curto",
+200,
+"[]",
+null,
+null,
+null
+],
+[
+"search",
+200,
+"[{\"overview\": \"x\", \"poster\": \"/p11.jpg\", \"title\": \"Filme 11\", \"tmdb_id\": 11, \"year\": \"2001\"}, {\"overview\": \"x\", \"poster\": \"/p12.jpg\", \"title\": \"Filme 12\", \"tmdb_id\": 12, \"year\": \"2001\"}]",
+null,
+null,
+null
+],
+[
+"movie",
+200,
+"{\"backdrop\": \"/b.jpg\", \"cast\": \"Ator\", \"director\": \"Dir\", \"genres\": \"Drama\", \"original_title\": \"Movie 11\", \"overview\": \"sinopse\", \"poster\": \"/p.jpg\", \"runtime\": 100, \"title\": \"Filme 11\", \"tmdb_id\": 11, \"trailer\": \"abc\", \"year\": \"1999\"}",
+null,
+null,
+null
+],
+[
+"movie 404 fmt",
+404,
+"{\"error\": \"não encontrado\"}",
+null,
+null,
+null
+],
+[
+"room desconhecida",
+404,
+"{\"error\": \"Sala não encontrada.\"}",
+null,
+null,
+null
+],
+[
+"lista sem nome",
+400,
+"{\"error\": \"Informe o nome da lista e o seu nome.\"}",
+null,
+null,
+null
+],
+[
+"metodo",
+404,
+"{\"error\": \"não encontrado\"}",
+null,
+null,
+null
+],
+[
+"criar",
+201,
+"{\"code\": \"<code>\", \"member\": {\"id\": \"<dona>\", \"name\": \"Dona\", \"token\": \"<x>\"}, \"name\": \"Dif\", \"owner\": true}",
+null,
+null,
+null
+],
+[
+"codigo ruim",
+404,
+"{\"error\": \"Lista não encontrada.\"}",
+null,
+null,
+null
+],
+[
+"codigo O",
+404,
+"{\"error\": \"não encontrado\"}",
+null,
+null,
+null
+],
+[
+"sub ruim",
+404,
+"{\"error\": \"não encontrado\"}",
+null,
+null,
+null
+],
+[
+"seg ruim",
+404,
+"{\"error\": \"não encontrado\"}",
+null,
+null,
+null
+],
+[
+"preview",
+200,
+"{\"code\": \"<code>\", \"invite_ok\": false, \"invite_required\": true, \"members\": 1, \"name\": \"Dif\"}",
+null,
+null,
+null
+],
+[
+"sem auth",
+401,
+"{\"error\": \"Entre na lista primeiro.\"}",
+null,
+null,
+null
+],
+[
+"token errado",
+401,
+"{\"error\": \"Entre na lista primeiro.\"}",
+null,
+null,
+null
+],
+[
+"join sem convite",
+403,
+"{\"error\": \"Esse convite não vale mais. Peça um novo link a quem criou a lista.\"}",
+null,
+null,
+null
+],
+[
+"join nome vazio",
+400,
+"{\"error\": \"Informe o seu nome.\"}",
+null,
+null,
+null
+],
+[
+"convite",
+201,
+"{\"expires_at\": <ts>, \"invite\": \"<x>\"}",
+null,
+null,
+null
+],
+[
+"preview convite",
+200,
+"{\"code\": \"<code>\", \"invite_ok\": true, \"invite_required\": true, \"members\": 1, \"name\": \"Dif\"}",
+null,
+null,
+null
+],
+[
+"preview convite ruim",
+200,
+"{\"code\": \"<code>\", \"invite_ok\": false, \"invite_required\": true, \"members\": 1, \"name\": \"Dif\"}",
+null,
+null,
+null
+],
+[
+"join",
+201,
+"{\"code\": \"<code>\", \"member\": {\"id\": \"<ana>\", \"name\": \"Ana\", \"token\": \"<x>\"}, \"name\": \"Dif\"}",
+null,
+null,
+null
+],
+[
+"join reuso",
+403,
+"{\"error\": \"Esse convite não vale mais. Peça um novo link a quem criou a lista.\"}",
+null,
+null,
+null
+],
+[
+"convite por membro",
+403,
+"{\"error\": \"Só quem criou a lista pode convidar.\"}",
+null,
+null,
+null
+],
+[
+"get",
+200,
+"{\"code\": \"<code>\", \"me\": {\"id\": \"<dona>\", \"name\": \"Dona\"}, \"members\": [{\"id\": \"<dona>\", \"name\": \"Dona\"}, {\"id\": \"<ana>\", \"name\": \"Ana\"}], \"movies\": [], \"name\": \"Dif\", \"owner_id\": \"<dona>\", \"require_invite\": 1, \"rooms\": []}",
+null,
+null,
+null
+],
+[
+"get membro",
+200,
+"{\"code\": \"<code>\", \"me\": {\"id\": \"<ana>\", \"name\": \"Ana\"}, \"members\": [{\"id\": \"<dona>\", \"name\": \"Dona\"}, {\"id\": \"<ana>\", \"name\": \"Ana\"}], \"movies\": [], \"name\": \"Dif\", \"owner_id\": \"<dona>\", \"require_invite\": 1, \"rooms\": []}",
+null,
+null,
+null
+],
+[
+"patch renomear",
+200,
+"{\"name\": \"Novo\", \"ok\": true}",
+null,
+null,
+null
+],
+[
+"patch vazio",
+400,
+"{\"error\": \"Dê um nome para a lista.\"}",
+null,
+null,
+null
+],
+[
+"patch convite nao dono",
+403,
+"{\"error\": \"Só quem criou a lista pode mudar isso.\"}",
+null,
+null,
+null
+],
+[
+"patch convite dono",
+200,
+"{\"ok\": true, \"require_invite\": 0}",
+null,
+null,
+null
+],
+[
+"join aberta",
+201,
+"{\"code\": \"<code>\", \"member\": {\"id\": \"<caio>\", \"name\": \"Caio\", \"token\": \"<x>\"}, \"name\": \"Novo\"}",
+null,
+null,
+null
+],
+[
+"add filme",
+201,
+"{\"added_at\": <ts>, \"added_by\": \"<ana>\", \"added_by_name\": \"Ana\", \"backdrop\": \"/b.jpg\", \"cast\": \"Ator\", \"director\": \"Dir\", \"genres\": \"Drama\", \"original_title\": \"Movie 11\", \"overview\": \"sinopse\", \"poster\": \"/p.jpg\", \"runtime\": 100, \"title\": \"Filme 11\", \"tmdb_id\": 11, \"trailer\": \"abc\", \"watched\": 0, \"year\": \"1999\"}",
+null,
+null,
+null
+],
+[
+"add dup",
+409,
+"{\"error\": \"Esse filme já está na lista.\"}",
+null,
+null,
+null
+],
+[
+"add invalido",
+400,
+"{\"error\": \"Filme inválido.\"}",
+null,
+null,
+null
+],
+[
+"add 2",
+201,
+"{\"added_at\": <ts>, \"added_by\": \"<dona>\", \"added_by_name\": \"Dona\", \"backdrop\": \"/b.jpg\", \"cast\": \"Ator\", \"director\": \"Dir\", \"genres\": \"Drama\", \"original_title\": \"Movie 12\", \"overview\": \"sinopse\", \"poster\": \"/p.jpg\", \"runtime\": 100, \"title\": \"Filme 12\", \"tmdb_id\": 12, \"trailer\": \"abc\", \"watched\": 0, \"year\": \"1999\"}",
+null,
+null,
+null
+],
+[
+"assistido",
+200,
+"{\"ok\": true}",
+null,
+null,
+null
+],
+[
+"assistido 404",
+404,
+"{\"error\": \"Filme não encontrado.\"}",
+null,
+null,
+null
+],
+[
+"voto on",
+200,
+"{\"my_vote\": 1, \"votes\": 1}",
+null,
+null,
+null
+],
+[
+"voto on2",
+200,
+"{\"my_vote\": 1, \"votes\": 2}",
+null,
+null,
+null
+],
+[
+"voto off",
+200,
+"{\"my_vote\": 0, \"votes\": 1}",
+null,
+null,
+null
+],
+[
+"voto 404",
+404,
+"{\"error\": \"Filme não encontrado.\"}",
+null,
+null,
+null
+],
+[
+"remover filme alheio",
+403,
+"{\"error\": \"Só quem adicionou pode remover.\"}",
+null,
+null,
+null
+],
+[
+"remover filme 404",
+404,
+"{\"error\": \"Filme não encontrado.\"}",
+null,
+null,
+null
+],
+[
+"push on",
+200,
+"{\"ok\": true}",
+null,
+null,
+null
+],
+[
+"push invalido",
+400,
+"{\"error\": \"Inscrição inválida.\"}",
+null,
+null,
+null
+],
+[
+"push seg",
+404,
+"{\"error\": \"não encontrado\"}",
+null,
+null,
+null
+],
+[
+"sala put",
+200,
+"{\"ok\": true}",
+null,
+null,
+null
+],
+[
+"sala outro anfitriao",
+403,
+"{\"error\": \"Essa sala é de outra pessoa.\"}",
+null,
+null,
+null
+],
+[
+"sala filme 404",
+404,
+"{\"error\": \"Filme não encontrado na lista.\"}",
+null,
+null,
+null
+],
+[
+"sala extra 0",
+200,
+"{\"ok\": true}",
+null,
+null,
+null
+],
+[
+"sala extra 1",
+200,
+"{\"ok\": true}",
+null,
+null,
+null
+],
+[
+"sala extra 2",
+429,
+"{\"error\": \"Você já tem salas demais abertas. Feche alguma antes.\"}",
+null,
+null,
+null
+],
+[
+"sala limite",
+429,
+"{\"error\": \"Você já tem salas demais abertas. Feche alguma antes.\"}",
+null,
+null,
+null
+],
+[
+"sala info",
+200,
+"{\"host_name\": \"Dona\", \"name\": \"Sala X\", \"tmdb_id\": 11}",
+null,
+null,
+null
+],
+[
+"sala info minuscula",
+200,
+"{\"host_name\": \"Dona\", \"name\": \"Sala X\", \"tmdb_id\": 11}",
+null,
+null,
+null
+],
+[
+"sala info 404",
+404,
+"{\"error\": \"Sala não encontrada.\"}",
+null,
+null,
+null
+],
+[
+"get com sala",
+200,
+"{\"code\": \"<code>\", \"me\": {\"id\": \"<ana>\", \"name\": \"Ana\"}, \"members\": [{\"id\": \"<dona>\", \"name\": \"Dona\"}, {\"id\": \"<ana>\", \"name\": \"Ana\"}, {\"id\": \"<caio>\", \"name\": \"Caio\"}], \"movies\": [{\"added_at\": <ts>, \"added_by\": \"<dona>\", \"added_by_name\": \"Dona\", \"backdrop\": \"/b.jpg\", \"cast\": \"Ator\", \"director\": \"Dir\", \"genres\": \"Drama\", \"my_vote\": 0, \"original_title\": \"Movie 12\", \"overview\": \"sinopse\", \"poster\": \"/p.jpg\", \"runtime\": 100, \"title\": \"Filme 12\", \"tmdb_id\": 12, \"trailer\": \"abc\", \"votes\": 0, \"watched\": 0, \"watched_at\": null, \"year\": \"1999\"}, {\"added_at\": <ts>, \"added_by\": \"<ana>\", \"added_by_name\": \"Ana\", \"backdrop\": \"/b.jpg\", \"cast\": \"Ator\", \"director\": \"Dir\", \"genres\": \"Drama\", \"my_vote\": 1, \"original_title\": \"Movie 11\", \"overview\": \"sinopse\", \"poster\": \"/p.jpg\", \"runtime\": 100, \"title\": \"Filme 11\", \"tmdb_id\": 11, \"trailer\": \"abc\", \"votes\": 1, \"watched\": 1, \"watched_at\": <ts>, \"year\": \"1999\"}], \"name\": \"Novo\", \"owner_id\": \"<dona>\", \"require_invite\": 0, \"rooms\": [{\"host_id\": \"<dona>\", \"host_name\": \"Dona\", \"name\": null, \"people\": 1, \"poster\": \"/p.jpg\", \"room_code\": \"ROOMA1\", \"title\": \"Filme 12\", \"tmdb_id\": 12, \"year\": \"1999\"}, {\"host_id\": \"<dona>\", \"host_name\": \"Dona\", \"name\": null, \"people\": 1, \"poster\": \"/p.jpg\", \"room_code\": \"ROOMA0\", \"title\": \"Filme 12\", \"tmdb_id\": 12, \"year\": \"1999\"}, {\"host_id\": \"<dona>\", \"host_name\": \"Dona\", \"name\": \"Sala X\", \"people\": 2, \"poster\": \"/p.jpg\", \"room_code\": \"ROOM01\", \"title\": \"Filme 11\", \"tmdb_id\": 11, \"year\": \"1999\"}]}",
+null,
+null,
+null
+],
+[
+"sala delete alheia",
+200,
+"{\"ok\": true}",
+null,
+null,
+null
+],
+[
+"sala delete",
+200,
+"{\"ok\": true}",
+null,
+null,
+null
+],
+[
+"push off",
+200,
+"{\"ok\": true}",
+null,
+null,
+null
+],
+[
+"push off invalido",
+400,
+"{\"error\": \"Inscrição inválida.\"}",
+null,
+null,
+null
+],
+[
+"remover por membro",
+403,
+"{\"error\": \"Só quem criou a lista pode remover pessoas.\"}",
+null,
+null,
+null
+],
+[
+"remover dono",
+400,
+"{\"error\": \"O dono não pode ser removido.\"}",
+null,
+null,
+null
+],
+[
+"remover 404",
+404,
+"{\"error\": \"Pessoa não encontrada.\"}",
+null,
+null,
+null
+],
+[
+"remover",
+200,
+"{\"blocked\": false, \"ok\": true}",
+null,
+null,
+null
+],
+[
+"bloquear",
+200,
+"{\"blocked\": true, \"ok\": true}",
+null,
+null,
+null
+],
+[
+"ana sem acesso",
+401,
+"{\"error\": \"Entre na lista primeiro.\"}",
+null,
+null,
+null
+],
+[
+"ligar convite",
+200,
+"{\"ok\": true, \"require_invite\": 1}",
+null,
+null,
+null
+],
+[
+"convite2",
+201,
+"{\"expires_at\": <ts>, \"invite\": \"<x>\"}",
+null,
+null,
+null
+],
+[
+"bloqueado volta",
+403,
+"{\"error\": \"Você não pode entrar nesta lista.\"}",
+null,
+null,
+null
+],
+[
+"metodo invalido",
+405,
+"{\"error\": \"método não permitido\"}",
+null,
+null,
+null
+],
+[
+"lista cheia?",
+200,
+"{\"code\": \"<code>\", \"invite_ok\": false, \"invite_required\": true, \"members\": 1, \"name\": \"Novo\"}",
+null,
+null,
+null
+]
+]

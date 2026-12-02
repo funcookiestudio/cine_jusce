@@ -1,0 +1,8 @@
+s=open('/home/claude/cine_jusce/index.html').read()
+css=open('/home/claude/cine_jusce/catalog.css').read(); js=open('/home/claude/cine_jusce/catalog.js').read(); stub=open('/tmp/preview/stub.js').read()
+s=s.replace('<link rel="stylesheet" href="catalog.css">','<style>'+css+'</style>')
+js=js.replace("  enter('host');\n}","  if (window.__previewRoom) { api('/api/lists/' + cur.code + '/rooms/' + Math.random().toString(36).slice(2,8).toUpperCase(), { method: 'PUT', body: { tmdb_id: m.tmdb_id, people: 1 } }); return window.__previewRoom('host'); }\n  enter('host');\n}")
+js=js.replace("  enter('guest');\n}","  if (window.__previewRoom) return window.__previewRoom('guest');\n  enter('guest');\n}")
+s=s.replace('<script src="catalog.js"></script>','<script>'+stub+'</script>\n<script>'+js+'</script>')
+s=s.replace("if(c)c.classList.remove('hidden');","if(c)c.classList.remove('hidden');document.dispatchEvent(new Event('visibilitychange'));")
+open('/home/claude/preview/index.html','w').write(s)

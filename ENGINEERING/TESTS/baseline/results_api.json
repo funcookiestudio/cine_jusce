@@ -1,0 +1,146 @@
+[
+ {
+  "id": "A01",
+  "area": "Entrar sem convite em lista nova",
+  "status": "APROVADO",
+  "note": ""
+ },
+ {
+  "id": "A02",
+  "area": "Lista exige login",
+  "status": "APROVADO",
+  "note": ""
+ },
+ {
+  "id": "A03",
+  "area": "Origem ausente é barrada",
+  "status": "APROVADO",
+  "note": ""
+ },
+ {
+  "id": "A04",
+  "area": "Origem estranha é barrada",
+  "status": "APROVADO",
+  "note": ""
+ },
+ {
+  "id": "A05",
+  "area": "Token inválido é recusado",
+  "status": "APROVADO",
+  "note": ""
+ },
+ {
+  "id": "A06",
+  "area": "Dados da lista (membros, filmes, salas, owner)",
+  "status": "APROVADO",
+  "note": ""
+ },
+ {
+  "id": "A07",
+  "area": "Renomear lista",
+  "status": "APROVADO",
+  "note": ""
+ },
+ {
+  "id": "A08",
+  "area": "Votar \"quero ver\"",
+  "status": "APROVADO",
+  "note": ""
+ },
+ {
+  "id": "A09",
+  "area": "Retirar voto",
+  "status": "APROVADO",
+  "note": ""
+ },
+ {
+  "id": "A10",
+  "area": "Marcar como assistido",
+  "status": "APROVADO",
+  "note": ""
+ },
+ {
+  "id": "A11",
+  "area": "Remover filme (quem adicionou)",
+  "status": "APROVADO",
+  "note": ""
+ },
+ {
+  "id": "A12",
+  "area": "Abrir sala",
+  "status": "APROVADO",
+  "note": ""
+ },
+ {
+  "id": "A13",
+  "area": "Consultar sala por código (público hoje: risco S2)",
+  "status": "APROVADO",
+  "note": ""
+ },
+ {
+  "id": "A14",
+  "area": "Sala aparece na lista",
+  "status": "APROVADO",
+  "note": ""
+ },
+ {
+  "id": "A15",
+  "area": "Limite de 3 salas por anfitrião",
+  "status": "APROVADO",
+  "note": ""
+ },
+ {
+  "id": "A16",
+  "area": "Renovar a própria sala continua valendo",
+  "status": "APROVADO",
+  "note": ""
+ },
+ {
+  "id": "A17",
+  "area": "Fechar sala",
+  "status": "APROVADO",
+  "note": ""
+ },
+ {
+  "id": "A18",
+  "area": "Convite vencido é recusado",
+  "status": "APROVADO",
+  "note": ""
+ },
+ {
+  "id": "A19",
+  "area": "Lista aberta: entra só com o código",
+  "status": "APROVADO",
+  "note": ""
+ },
+ {
+  "id": "A20",
+  "area": "Prévia pública não vaza membros",
+  "status": "APROVADO",
+  "note": ""
+ },
+ {
+  "id": "A21",
+  "area": "Nome vazio é recusado",
+  "status": "APROVADO",
+  "note": ""
+ },
+ {
+  "id": "A22",
+  "area": "Config pública (sem Turnstile aqui)",
+  "status": "APROVADO",
+  "note": ""
+ },
+ {
+  "id": "A23",
+  "area": "Push: endpoint fora dos serviços conhecidos é recusado",
+  "status": "APROVADO",
+  "note": ""
+ },
+ {
+  "id": "A24",
+  "area": "Criar lista sem nome é recusado",
+  "status": "APROVADO",
+  "note": ""
+ }
+]
