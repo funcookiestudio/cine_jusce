@@ -24,5 +24,6 @@
 | R22 | Aparência da sala (sala, chat, pessoas, perfil, pedido, convidado) em 3 temas × 3 larguras (PeerJS falso, SIMULADO) | Alta | `room_style_dump.py` + `room_style_cmp.py` contra `room_style_baseline_5_0.json` | 0 diferenças em 18.540 elementos | R17 |
 | R23 | Prévia TMDB não cobre o filme em reprodução após `open` reemitido, `wait` e `welcome`; mensagens terminais continuam | Alta | `overlay_sim.py` (SIMULADO) + MANUAL 2 pessoas | escondido / mostra conforme tabela da seção 11 | R9 |
 | R24 | VOIP em `room-voice.js`: mic, mutar, indicador, pessoas, chamadas de voz, permissão negada / sem mic, saída | Alta | `voice_sim.py` (SIMULADO, original × novo idêntico) + **MANUAL 2 pessoas (PENDENTE)** | iguais nas duas versões | R9 |
-| R25 | Service Worker cj-v7 inclui `room-voice.js`, remove cj-v6, abre offline | Média | `sw_voice_check.py` (real, Worker local) | cache e offline OK | R2 |
+| R25 | Service Worker cj-v8 inclui `room-voice.js` e `room-video.js`, remove cj-v7, abre offline | Média | `sw_check.py` (real, Worker local) | cache e offline OK | R2 |
+| R26 | Recepção do filme em `room-video.js`: carregando, quadro chega, pausada, 12 s sem filme → diagnóstico, tentar de novo | Alta | `video_sim.py` (SIMULADO, original × novo) + **MANUAL 2 pessoas (PENDENTE)** | iguais nas duas versões | R9 |
 | R12 | Avisos push | Média | MANUAL | notificação ao abrir sala | VAPID |

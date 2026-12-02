@@ -23,7 +23,7 @@ Nomes que são só do VOIP e foram movidos (16 dos 115): `actx`, `micReady`, `mi
 | `room-voice.js` | **novo**, 124 linhas (120 movidas + 4 de cabeçalho `// [F5]`) |
 | `index.html` | −119 linhas no script inline (1.001 → 882) + 1 tag `<script src="room-voice.js">` depois de `room-theme.js` e antes do inline + 1 linha em branco |
 | `sw.js` | `cj-v6` → `cj-v7`; `room-voice.js` na lista `SHELL` (mais nada) |
-| `ENGINEERING/TESTS/baseline/voice_sim.py`, `sw_voice_check.py` | novos testes (simulados/locais) |
+| `ENGINEERING/TESTS/baseline/voice_sim.py`, `sw_check.py` | novos testes (simulados/locais) |
 | `ENGINEERING/TESTS/baseline/room_contracts_baseline.json` | regenerado (mesmos 115 nomes e mesmos hashes de função; muda só a lista de scripts) |
 | Memória e matriz | atualizadas (R24, R25) |
 
@@ -61,7 +61,7 @@ Não alterados: `core.js`, `room-core.js`, `room-ui.js`, `room-theme.js`, `catal
 | catalog_suite | 18 · 1 · 2 | 18 · 1 · 2 |
 | overlay TMDB (`overlay_sim.py`) | — | prévia escondida nos cenários de `open`/`wait`/`welcome`; mensagens terminais aparecem; reprodução normal OK; sem erros |
 | `voice_sim.py` (14 cenários, original × novo) | — | **idêntico nos dois** |
-| `sw_voice_check.py` | — | cache `cj-v7` com `room-voice.js`; `cj-v6` antigo removido; abre offline com voz carregada; sem erros |
+| `sw_check.py` | — | cache `cj-v7` com `room-voice.js`; `cj-v6` antigo removido; abre offline com voz carregada; sem erros |
 
 ## 10. Reais × simulados
 **Reais (navegador de verdade, Worker local, sem PeerJS):** check.sh, estática, contratos, API, smoke, S10, B11, SW (instalação, atualização de cache, offline), catálogo.

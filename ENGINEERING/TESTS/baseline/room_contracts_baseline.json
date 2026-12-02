@@ -612,6 +612,7 @@
   "room-ui.js",
   "room-theme.js",
   "room-voice.js",
+  "room-video.js",
   "inline:sala",
   "catalog-ui.js",
   "catalog-store.js",
