@@ -1,4 +1,5 @@
 # Próximos passos
+00000000. Testar manualmente a correção da prévia TMDB com 2 pessoas (derrubar sinalização ~10 s). Depois "push".
 0000000. Fase 5.0–5.3 prontas; 5.4–5.7 (voz, vídeo/tela, anfitrião/convidado, boot) aguardam autorização e exigem sessão real com 2 pessoas. Fases 3, 4 e 5.0–5.3 sem commit ("push" quando quiser).
 000000. (superado) Fase 5 só diagnóstico: aguardar autorização (etapas 5.0–5.3 sem WebRTC; 5.4–5.7 exigem sessão real com 2 pessoas). Sugerido: "push" das Fases 3 e 4 antes.
 00000. Fases 3 e 4 prontas, sem commit ("push" quando quiser); autorizar Fase 5.

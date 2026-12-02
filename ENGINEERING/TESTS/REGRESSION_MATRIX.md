@@ -22,4 +22,5 @@
 | R20 | 115 nomes globais da sala (tipo, window, texto das funções, valores) e contratos com o catálogo (`role`, `conns`, `hostRejoin`, `enter`, `setCurtain`, `toast`, `CineCatalog`) | Alta | `room_contracts.py --compare room_contracts_baseline.json` | 115/115 iguais | R4 |
 | R21 | Divisão da sala: nomes únicos, linhas só movidas, sem uso na carga antes da declaração | Alta | `room_static_check.js` | OK | R20 |
 | R22 | Aparência da sala (sala, chat, pessoas, perfil, pedido, convidado) em 3 temas × 3 larguras (PeerJS falso, SIMULADO) | Alta | `room_style_dump.py` + `room_style_cmp.py` contra `room_style_baseline_5_0.json` | 0 diferenças em 18.540 elementos | R17 |
+| R23 | Prévia TMDB não cobre o filme em reprodução após `open` reemitido, `wait` e `welcome`; mensagens terminais continuam | Alta | `overlay_sim.py` (SIMULADO) + MANUAL 2 pessoas | escondido / mostra conforme tabela da seção 11 | R9 |
 | R12 | Avisos push | Média | MANUAL | notificação ao abrir sala | VAPID |

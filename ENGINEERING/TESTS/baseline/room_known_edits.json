@@ -1,0 +1,29 @@
+{
+ "descricao": "Edições deliberadas em linhas da sala após a divisão (correção da sobreposição da prévia TMDB, variante B)",
+ "edits": [
+  {
+   "from": "      showEmpty('Sala pronta', 'Envie o link da sala e toque em “Compartilhar”. Escolha a aba do filme e marque “Compartilhar áudio da guia”.');",
+   "to": "      ($('video').srcObject && $('video').videoWidth > 0) || showEmpty('Sala pronta', 'Envie o link da sala e toque em “Compartilhar”. Escolha a aba do filme e marque “Compartilhar áudio da guia”.');"
+  },
+  {
+   "from": "      showEmpty('Sala pronta', 'Este aparelho não consegue compartilhar a tela. Para passar o filme, abra a sala no computador. Aqui dá para conversar por voz.');",
+   "to": "      ($('video').srcObject && $('video').videoWidth > 0) || showEmpty('Sala pronta', 'Este aparelho não consegue compartilhar a tela. Para passar o filme, abra a sala no computador. Aqui dá para conversar por voz.');"
+  },
+  {
+   "from": "    showEmpty('Entrando na sala…');",
+   "to": "    ($('video').srcObject && $('video').videoWidth > 0) || showEmpty('Entrando na sala…');"
+  },
+  {
+   "from": "      showEmpty('Aguardando o anfitrião', 'Assim que ele deixar você entrar, o filme aparece aqui.');",
+   "to": "      ($('video').srcObject && $('video').videoWidth > 0) || showEmpty('Aguardando o anfitrião', 'Assim que ele deixar você entrar, o filme aparece aqui.');"
+  },
+  {
+   "from": "      if (d.t === 'wait'){ setStatus('Aguardando…', false); showEmpty('Aguardando o anfitrião', 'Assim que ele deixar você entrar, o filme aparece aqui.'); }",
+   "to": "      if (d.t === 'wait'){ setStatus('Aguardando…', false); ($('video').srcObject && $('video').videoWidth > 0) || showEmpty('Aguardando o anfitrião', 'Assim que ele deixar você entrar, o filme aparece aqui.'); }"
+  },
+  {
+   "from": "      else if (d.t === 'welcome'){ setStatus('Na sala', true); showEmpty('Você está na sala', 'O filme aparece aqui assim que o anfitrião compartilhar.'); }",
+   "to": "      else if (d.t === 'welcome'){ setStatus('Na sala', true); ($('video').srcObject && $('video').videoWidth > 0) || showEmpty('Você está na sala', 'O filme aparece aqui assim que o anfitrião compartilhar.'); }"
+  }
+ ]
+}

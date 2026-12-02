@@ -475,12 +475,12 @@
    "w": true
   },
   "startGuest": {
-   "src": 2107330479,
+   "src": -1568785157,
    "t": "function",
    "w": true
   },
   "startHost": {
-   "src": 1746334314,
+   "src": -338339434,
    "t": "function",
    "w": true
   },
@@ -608,6 +608,9 @@
   "https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js",
   "core.js",
   "inline:curto",
+  "room-core.js",
+  "room-ui.js",
+  "room-theme.js",
   "inline:sala",
   "catalog-ui.js",
   "catalog-store.js",

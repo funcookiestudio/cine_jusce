@@ -487,9 +487,9 @@ async function startHost(want, n = 0){
     if (canShareScreen){
       $('btnShare').classList.remove('hidden');
       $('btnQuality').classList.remove('hidden'); updateQualityBtn();
-      showEmpty('Sala pronta', 'Envie o link da sala e toque em “Compartilhar”. Escolha a aba do filme e marque “Compartilhar áudio da guia”.');
+      ($('video').srcObject && $('video').videoWidth > 0) || showEmpty('Sala pronta', 'Envie o link da sala e toque em “Compartilhar”. Escolha a aba do filme e marque “Compartilhar áudio da guia”.');
     } else {
-      showEmpty('Sala pronta', 'Este aparelho não consegue compartilhar a tela. Para passar o filme, abra a sala no computador. Aqui dá para conversar por voz.');
+      ($('video').srcObject && $('video').videoWidth > 0) || showEmpty('Sala pronta', 'Este aparelho não consegue compartilhar a tela. Para passar o filme, abra a sala no computador. Aqui dá para conversar por voz.');
     }
     setStatus(countTxt(), false);
   });
@@ -757,17 +757,17 @@ async function startGuest(code){
   peer.on('call', onCall);
   peer.on('open', () => {
     showRoom(code);
-    showEmpty('Entrando na sala…');
+    ($('video').srcObject && $('video').videoWidth > 0) || showEmpty('Entrando na sala…');
     joinHost = () => {
     myConn = peer.connect(PREFIX + code, { reliable: true, metadata: { name: myName, dev: deviceId() } });
     myConn.on('open', () => {
       tries = 0; clearTimeout(retryTimer);
       setStatus('Aguardando…', false);
-      showEmpty('Aguardando o anfitrião', 'Assim que ele deixar você entrar, o filme aparece aqui.');
+      ($('video').srcObject && $('video').videoWidth > 0) || showEmpty('Aguardando o anfitrião', 'Assim que ele deixar você entrar, o filme aparece aqui.');
     });
     myConn.on('data', d => {
-      if (d.t === 'wait'){ setStatus('Aguardando…', false); showEmpty('Aguardando o anfitrião', 'Assim que ele deixar você entrar, o filme aparece aqui.'); }
-      else if (d.t === 'welcome'){ setStatus('Na sala', true); showEmpty('Você está na sala', 'O filme aparece aqui assim que o anfitrião compartilhar.'); }
+      if (d.t === 'wait'){ setStatus('Aguardando…', false); ($('video').srcObject && $('video').videoWidth > 0) || showEmpty('Aguardando o anfitrião', 'Assim que ele deixar você entrar, o filme aparece aqui.'); }
+      else if (d.t === 'welcome'){ setStatus('Na sala', true); ($('video').srcObject && $('video').videoWidth > 0) || showEmpty('Você está na sala', 'O filme aparece aqui assim que o anfitrião compartilhar.'); }
       else if (d.t === 'denied'){
         lockedOut = true; setStatus('Fora da sala', false);
         const m = { refused: ['Entrada recusada', 'O anfitrião não liberou sua entrada.'], removed: ['Você saiu da sala', 'O anfitrião removeu você desta sala.'], blocked: ['Entrada bloqueada', 'O anfitrião bloqueou este aparelho nesta sala.'] }[d.why] || ['Fora da sala', 'Você não pode entrar nesta sala.'];

@@ -37,11 +37,14 @@ for(const n of seen.keys())if(!want.has(n))err('nome novo não previsto: '+n);
 const norm=s=>s.split('\n').map(l=>l.replace(/\s+$/,'')).filter(l=>l.trim()&&!l.startsWith('// [F5]'));
 const ol=norm(orig),nl=[].concat(...parts.map(p=>norm(p.src)));
 const cnt=a=>{const m=new Map();a.forEach(l=>m.set(l,(m.get(l)||0)+1));return m};
-const co=cnt(ol),cn=cnt(nl);
+let known=[];try{known=JSON.parse(fs.readFileSync(path.join(ROOT,'ENGINEERING/TESTS/baseline/room_known_edits.json'),'utf8')).edits}catch(_){}
+const kmap=new Map(known.map(e=>[e.from,e.to]));
+const ol2=ol.map(l=>kmap.has(l)?kmap.get(l):l);
+const co=cnt(ol2),cn=cnt(nl);
 for(const[k,v]of co)if((cn.get(k)||0)!==v)err('linha perdida/duplicada ('+(cn.get(k)||0)+' vs '+v+'): '+k.slice(0,90));
 for(const[k,v]of cn)if(!co.has(k))err('linha nova (não existia no original): '+k.slice(0,90));
 for(const p of parts){ // cada arquivo é subsequência do original
-  const L=norm(p.src);let j=0;for(const l of ol){if(j<L.length&&l===L[j])j++;}
+  const L=norm(p.src);let j=0;for(const l of ol2){if(j<L.length&&l===L[j])j++;}
   if(j!==L.length)err(p.id+': ordem interna diferente do original (parou na linha '+j+': '+(L[j]||'').slice(0,60)+')');
 }
 // (3) zona morta: referência de topo (fora de função) a nome declarado depois
