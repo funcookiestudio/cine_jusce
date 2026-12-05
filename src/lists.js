@@ -115,9 +115,10 @@ export async function getList(c) {
            FROM movies mv WHERE mv.list_code = ? ORDER BY mv.added_at DESC`
       ).bind(me.id, code).all(),
       env.DB.prepare(
-        `SELECT r.room_code, r.name, r.tmdb_id, r.people, r.host_id, mv.title, mv.year, mv.poster,
+        `SELECT r.room_code, r.name, r.tmdb_id, r.people, r.host_id, r.kind, COALESCE(mv.title, r.title) AS title, mv.year,
+                COALESCE(mv.poster, r.cover) AS poster,
                 (SELECT name FROM members WHERE id = r.host_id) AS host_name
-           FROM rooms r JOIN movies mv ON mv.list_code = r.list_code AND mv.tmdb_id = r.tmdb_id
+           FROM rooms r LEFT JOIN movies mv ON mv.list_code = r.list_code AND mv.tmdb_id = r.tmdb_id
           WHERE r.list_code = ? AND r.updated_at > ? ORDER BY r.updated_at DESC`
       ).bind(code, now - ROOM_TTL).all(),
     ]);

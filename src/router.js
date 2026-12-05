@@ -9,6 +9,8 @@ import { pushKey, pushSubscribe, pushUnsubscribe } from './notifications.js';
 import { createInvite, removeMember } from './members.js';
 import { createList, preview, join, patchList, getList } from './lists.js';
 import { search, movieInfo, addMovie, setWatched, removeMovie, vote } from './movies.js';
+import { youtube } from './youtube.js';
+import { games } from './games.js';
 import { roomInfo, putRoom, deleteRoom } from './rooms.js';
 
 export async function api(request, env, url, origin, ctx) {
@@ -21,7 +23,7 @@ export async function api(request, env, url, origin, ctx) {
   const c = { request, env, url, origin, ctx, path, method, fail };
 
   // Rotas públicas (sem lista)
-  for (const h of [pushKey, appConfig, search, movieInfo, roomInfo, createList]) {
+  for (const h of [pushKey, appConfig, search, youtube, games, movieInfo, roomInfo, createList]) {
     const r = await h(c);
     if (r) return r;
   }

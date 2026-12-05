@@ -38,7 +38,7 @@ function icon(name) {
   return s;
 }
 
-const posterUrl = (p, size) => !p ? '' : p.startsWith('data:') ? p : IMG + (size || 'w342') + p;
+const posterUrl = (p, size) => !p ? '' : (p.startsWith('data:') || p.startsWith('https://')) ? p : IMG + (size || 'w342') + p;
 const dateTxt = t => new Date(t).toLocaleDateString('pt-BR');
 const runtimeTxt = m => m ? (m >= 60 ? Math.floor(m / 60) + 'h' + (m % 60 ? ' ' + (m % 60) + 'min' : '') : m + 'min') : '';
 

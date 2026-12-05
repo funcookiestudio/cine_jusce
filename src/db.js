@@ -50,7 +50,10 @@ const SCHEMA = [
      host_id TEXT NOT NULL,
      people INTEGER NOT NULL DEFAULT 1,
      updated_at INTEGER NOT NULL,
-     name TEXT
+     name TEXT,
+     kind TEXT,
+     title TEXT,
+     cover TEXT
    )`,
   `CREATE INDEX IF NOT EXISTS idx_rooms_list ON rooms(list_code)`,
   // Avisos: um aparelho (endpoint) pode estar inscrito em várias listas
@@ -104,6 +107,8 @@ export function ensureSchema(db) {
       // Bancos criados antes do nome da sala não têm a coluna "name"
       const cols = await db.prepare('PRAGMA table_info(rooms)').all();
       if (!cols.results.some(c => c.name === 'name')) await db.prepare('ALTER TABLE rooms ADD COLUMN name TEXT').run();
+      // Salas de vídeo (YouTube) e jogo: tipo, título e capa guardados na própria sala
+      for (const col of ['kind', 'title', 'cover']) if (!cols.results.some(c => c.name === col)) await db.prepare('ALTER TABLE rooms ADD COLUMN ' + col + ' TEXT').run();
       // Dono da lista e "só com convite". Listas antigas continuam abertas (require_invite = 0) até o dono ligar.
       const lcols = await db.prepare('PRAGMA table_info(lists)').all();
       if (!lcols.results.some(c => c.name === 'owner_id')) await db.prepare('ALTER TABLE lists ADD COLUMN owner_id TEXT').run();

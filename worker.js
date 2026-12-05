@@ -10,6 +10,7 @@
 //   TURN_KEY_ID         -> "Turn Token ID" da chave TURN
 //   TURN_KEY_API_TOKEN  -> "API Token" da chave TURN
 //   TMDB_API_KEY        -> chave v3 da API do TMDB
+//   RAWG_KEY            -> chave da RAWG (busca de jogos; opcional)
 // Configure em: Workers & Pages > cine-jusce > Settings > Variables and Secrets (tipo Secret).
 // O banco D1 "cine-jusce-db" entra como binding DB (veja wrangler.jsonc).
 

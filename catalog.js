@@ -362,6 +362,15 @@ function startRoom(m) {
   hideCatalog();
   enter('host');
 }
+// Abre a sala de um filme escolhido na tela "O que vamos curtir hoje?"
+function startRoomIn(entry, hostName, tmdbId, extra) {
+  if (typeof enter !== 'function' || (typeof role !== 'undefined' && role)) return;
+  ctx = { list: entry.code, token: entry.token, tmdb_id: tmdbId, hostName: hostName || savedName(), ...(extra || {}) };
+  hideCatalog();
+  enter('host');
+}
+const picker = CineCat.createPick({ startIn: startRoomIn, fallback: () => { ctx = null; enter('host'); } });
+(function () { const b = $id('btnHost'); if (b) b.onclick = () => { if (typeof role !== 'undefined' && role) return; picker.open(); }; })();
 function joinRoom(r) {
   if (typeof enter !== 'function' || (typeof role !== 'undefined' && role)) return;
   ctx = null;
@@ -372,16 +381,21 @@ function joinRoom(r) {
 function beat() {
   if (!hbCtx) return;
   const people = peopleNow();
-  api('/api/lists/' + hbCtx.list + '/rooms/' + hbCtx.room, { method: 'PUT', token: hbCtx.token, body: { tmdb_id: hbCtx.tmdb_id, people } }).catch(() => {});
+  api('/api/lists/' + hbCtx.list + '/rooms/' + hbCtx.room, { method: 'PUT', token: hbCtx.token, body: { tmdb_id: hbCtx.tmdb_id, people, ...(hbCtx.kind ? { kind: hbCtx.kind, title: hbCtx.title, cover: hbCtx.cover } : {}) } }).catch(() => {});
 }
 // Filme da sala: "Sessão · nome do filme" no topo e capa + informações do TMDB dentro da tela do vídeo
 let roomMovieFor = '';
 async function loadRoomMovie(code, tries = 0) {
   roomMovieFor = code;
   try {
-    let id = (ctx && typeof role !== 'undefined' && role === 'host') ? ctx.tmdb_id : null;
-    if (!id) id = (await api('/api/rooms/' + code, { auth: false })).tmdb_id;
-    const d = await api('/api/movie/' + id, { auth: false });
+    const mine = ctx && typeof role !== 'undefined' && role === 'host';
+    let info = mine ? ctx : null;
+    if (!info) info = await api('/api/rooms/' + code, { auth: false });
+    if (info.kind === 'yt' || info.kind === 'game') {           // vídeo ou jogo: título e capa já vêm na sala
+      if (roomMovieFor === code) paintRoomMovie({ title: info.title, poster: info.cover, kind: info.kind });
+      return;
+    }
+    const d = await api('/api/movie/' + info.tmdb_id, { auth: false });
     if (roomMovieFor === code) paintRoomMovie(d);
   } catch (_) {
     if (tries < 4 && roomMovieFor === code) setTimeout(() => loadRoomMovie(code, tries + 1), 2500);
@@ -392,7 +406,7 @@ function paintRoomMovie(d) {
   if (top) {
     let chip = $id('roomMovie');
     if (!chip) { chip = h('div', { class: 'chip rmovie', id: 'roomMovie' }); top.insertBefore(chip, $id('btnCopy').nextSibling); }
-    chip.replaceChildren(h('small', {}, 'Sessão'), h('b', {}, d.title + (d.year ? ' (' + d.year + ')' : '')));
+    chip.replaceChildren(h('small', {}, d.kind === 'yt' ? 'Vídeo' : d.kind === 'game' ? 'Jogo' : 'Sessão'), h('b', {}, d.title + (d.year ? ' (' + d.year + ')' : '')));
   }
   const empty = $id('empty'); if (!empty) return;
   const row = (k, v) => v ? h('div', {}, h('b', {}, k), v) : null;
@@ -420,7 +434,7 @@ function onRoomShown(code) {
   loadRoomMovie(code);
   if (ctx && typeof role !== 'undefined' && role === 'host') {
     hbCtx = { ...ctx, room: code, name: '' };
-    try { localStorage.setItem('cine-sala-host', JSON.stringify({ code, list: ctx.list, token: ctx.token, tmdb_id: ctx.tmdb_id, hostName: ctx.hostName, ts: Date.now() })); } catch (_) {}
+    try { localStorage.setItem('cine-sala-host', JSON.stringify({ code, list: ctx.list, token: ctx.token, tmdb_id: ctx.tmdb_id, hostName: ctx.hostName, kind: ctx.kind, title: ctx.title, cover: ctx.cover, ts: Date.now() })); } catch (_) {}
     beat();
     clearInterval(hbTimer);
     hbTimer = setInterval(beat, 25000);
@@ -555,7 +569,7 @@ const voteTxt = m => (m.my_vote ? '★ Quero ver' : '☆ Quero ver') + (m.votes 
 
 /* ---------- início ---------- */
 // Volta como anfitrião: recupera de qual lista e filme era a sala
-function resume(r) { if (r && r.list) ctx = { list: r.list, token: r.token, tmdb_id: r.tmdb_id, hostName: r.hostName }; }
+function resume(r) { if (r && r.list) ctx = { list: r.list, token: r.token, tmdb_id: r.tmdb_id, hostName: r.hostName, kind: r.kind, title: r.title, cover: r.cover }; }
 window.CineCatalog = { open: openList, onRoomShown, resume, _api: api };
 if (typeof hostRejoin !== 'undefined' && hostRejoin) resume(hostRejoin); // a página abriu pelo link da própria sala
 renderHome();

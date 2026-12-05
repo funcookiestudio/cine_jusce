@@ -291,6 +291,8 @@
 .face{min-height:0}
 .face.back{overflow-y:auto;overscroll-behavior-y:contain}
 .face.back .tickets{min-height:100%}
+/* os dois ingressos (criar e entrar) ficam direto no cartão, sem a cabine que girava */
+.dpanel>.tickets{flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain}
 .booth{min-height:0!important;padding:12px 10px}
 .booth svg{min-height:0;max-height:100%}
 @media (max-height:700px){
@@ -445,3 +447,31 @@
 .manage .mrow{display:flex;gap:8px;align-items:center;margin:6px 0}
 .manage .mrow span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .ts-box{margin:8px 0;min-height:65px}
+
+/* ---------- "O que vamos curtir hoje?" (escolher o que passar ao criar a sala) ---------- */
+.pickov{position:fixed;inset:0;z-index:7;overflow-y:auto;background:#0c0507;color:var(--ticket);--pad:clamp(14px,4vw,32px);
+  background-image:radial-gradient(ellipse 60% 40% at 50% 0,rgba(255,235,190,.1),transparent 70%);padding:0 0 max(24px,env(safe-area-inset-bottom))}
+.pickov .cat-wrap{width:min(1100px,100%);margin:0 auto;padding:0 var(--pad) 24px}
+.pk-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 14px}
+.pk-tab{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border-radius:14px;border:1px solid var(--line);background:transparent;color:var(--ticket);font:500 15px "DM Sans",sans-serif}
+.pk-tab[aria-selected=true]{background:var(--lamp);color:var(--ink);border-color:transparent}
+.pk-tab:disabled{opacity:.55}
+.pk-tab em{font-style:normal;font-size:11px;color:var(--muted)}
+.pk-card .poster{outline:3px solid transparent;outline-offset:-3px;transition:outline-color .15s,transform .15s}
+.pk-card.sel .poster{outline-color:var(--lamp);box-shadow:0 0 0 3px rgba(255,200,90,.25)}
+.pk-check{position:absolute;top:8px;left:8px;width:26px;height:26px;border-radius:50%;background:var(--lamp);color:var(--ink);display:none;place-items:center;font-weight:700}
+.pk-card.sel .pk-check{display:grid}
+.pk-foot{position:sticky;bottom:0;z-index:5;display:grid;gap:8px;justify-items:stretch;margin:16px calc(var(--pad)*-1) 0;padding:12px var(--pad) 4px;background:linear-gradient(transparent,#0c0507 28%)}
+.pk-chosen{font-size:14px;color:var(--muted);text-align:center}
+.pk-chosen b{color:var(--ticket)}
+.pk-skip{background:none;border:0;color:var(--muted);text-decoration:underline;min-height:40px;font-size:14px}
+
+.pk-yt{display:grid;gap:6px;max-width:520px;margin:0 auto}
+.pk-yt-thumb{position:relative;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:var(--wine);outline:3px solid var(--lamp);outline-offset:-3px}
+.pk-yt-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.pk-yt-thumb .pk-check{display:grid}
+.pk-yt b{font:500 16px/1.25 "DM Sans",sans-serif;overflow-wrap:anywhere}
+.pk-yt small{color:var(--muted)}
+
+.pk-game .poster{aspect-ratio:16/10}
+.pk-games{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
