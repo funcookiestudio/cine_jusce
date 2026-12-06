@@ -27,4 +27,5 @@
 | R25 | Service Worker cj-v9 inclui `room-voice.js` e `room-video.js`, remove cj-v8, abre offline | Média | `sw_check.py` (real, Worker local) | cache e offline OK | R2 |
 | R26 | Recepção do filme em `room-video.js`: carregando, quadro chega, pausada, 12 s sem filme → diagnóstico, tentar de novo | Alta | `video_sim.py` (SIMULADO, original × novo) + **MANUAL 2 pessoas (PENDENTE)** | iguais nas duas versões | R9 |
 | R27 | Home só com os ingressos de criar e entrar (sem a cabine TICKETS que girava); mesmas medidas da cabine aberta | Média | `home_layout.py` (7 telas × com/sem convite, medidas do DOM, sem capturas) | nenhuma diferença; botões presentes | R2 |
+| R28 | Tela "O que vamos curtir hoje?" (Criar sala): abas Filme/YouTube/Jogo, em alta, filtros de gênero e ano, busca com filtros, seleção e sala aberta com `kind/title/cover` | Alta | `picker_smoke.py` (API simulada, 15 verificações, sem capturas) + `api` de `/api/yt`, `/api/games`, `/api/discover` (stub) | Rodar após mudar `catalog-pick.js`, `src/games.js`, `src/youtube.js`, `src/movies.js` ou `src/rooms.js` |
 | R12 | Avisos push | Média | MANUAL | notificação ao abrir sala | VAPID |

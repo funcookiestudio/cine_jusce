@@ -5,6 +5,11 @@
 const CC = window.CineCat = window.CineCat || {};
 const { h, say, icon, posterUrl, api, savedLists } = CC;
 
+const MGENRES = [['28', 'Ação'], ['12', 'Aventura'], ['16', 'Animação'], ['35', 'Comédia'], ['80', 'Crime'], ['99', 'Documentário'], ['18', 'Drama'], ['10751', 'Família'], ['14', 'Fantasia'], ['27', 'Terror'], ['10749', 'Romance'], ['878', 'Ficção científica'], ['53', 'Suspense'], ['10752', 'Guerra']];
+const GGENRES = [['action', 'Ação'], ['adventure', 'Aventura'], ['role-playing-games-rpg', 'RPG'], ['shooter', 'Tiro'], ['strategy', 'Estratégia'], ['puzzle', 'Quebra-cabeça'], ['racing', 'Corrida'], ['sports', 'Esportes'], ['simulation', 'Simulação'], ['indie', 'Indie'], ['platformer', 'Plataforma'], ['fighting', 'Luta'], ['family', 'Família'], ['arcade', 'Arcade']];
+const YEARS = [['2026', '2026'], ['2025', '2025'], ['2024', '2024'], ['2020-2023', '2020–2023'], ['2010-2019', '2010–2019'], ['2000-2009', '2000–2009'], ['1980-1999', '1980–1999']];
+const qs = o => Object.entries(o).filter(([, v]) => v).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');
+
 function createPick({ startIn, fallback }) {
   let el = null, st = null, timer = 0, seq = 0;
 
@@ -21,13 +26,26 @@ function createPick({ startIn, fallback }) {
     const lists = savedLists();
     if (!lists.length) { fallback(); return; }              // sem listas: abre a sala direto, como antes
     close();
-    st = { lists, i: 0, data: null, tab: 'filme', q: '', results: null, sel: null, show: 'todo', sort: 'recent', busy: false, yt: null, gq: '', games: null, gsel: null };
+    st = { lists, i: 0, data: null, tab: 'filme', q: '', results: null, sel: null, show: 'todo', sort: 'recent', busy: false, yt: null, gq: '', games: null, gsel: null, trend: null, sug: null, mg: '', my: '', disc: null, gg: '', gy: '', gs: 'pop' };
     el = h('div', { id: 'picker', class: 'pickov', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Escolher o que assistir' });
     document.body.append(el);
     document.addEventListener('keydown', onKey);
     el.addEventListener('pointerdown', e => { const p = el.querySelector('#pkPanel'); if (p && !p.classList.contains('hidden') && !e.target.closest('#pkPanel,#pkFilter')) togglePanel(false); });
     draw();
+    loadTrend();
     await loadList();
+  }
+
+  async function loadTrend() {
+    try { st.trend = await api('/api/discover'); } catch (_) { st.trend = []; }
+    drawBody();
+  }
+  async function loadDisc() {
+    const my = ++seq;
+    st.disc = { loading: true }; drawBody();
+    try { const r = await api('/api/discover?' + qs({ genre: st.mg, year: st.my })); if (my !== seq) return; st.disc = { list: r }; }
+    catch (e) { if (my !== seq) return; st.disc = { list: [] }; say(e.message); }
+    drawBody();
   }
 
   async function loadList() {
@@ -36,17 +54,25 @@ function createPick({ startIn, fallback }) {
     try { st.data = await api('/api/lists/' + entry.code, { token: entry.token }); }
     catch (e) { st.data = { movies: [], me: { name: '' }, error: e.message }; say(e.message); }
     drawBody(); drawFoot();
+    loadSuggest();
+  }
+
+  async function loadSuggest() {
+    const entry = st.lists[st.i]; st.sug = null;
+    try { const d = await api('/api/lists/' + entry.code + '/suggest', { token: entry.token }); if (st.lists[st.i] === entry) st.sug = d; }
+    catch (_) { st.sug = { basis: 0, items: [] }; }
+    drawBody();
   }
 
   function draw() {
     const tab = (k, label, ic, on) => h('button', { class: 'pk-tab', type: 'button', role: 'tab', 'aria-selected': String(st.tab === k), disabled: !on,
-      onclick: () => { if (on) { st.tab = k; draw(); drawBody(); drawFoot(); } } }, icon(ic), h('span', {}, label), on ? null : h('em', {}, 'em breve'));
+      onclick: () => { if (on) { st.tab = k; st.q = ''; draw(); drawBody(); drawFoot(); if (k === 'jogo' && !st.games) runGames(''); } } }, icon(ic), h('span', {}, label), on ? null : h('em', {}, 'em breve'));
     const search = h('input', { type: 'search', placeholder: st.tab === 'yt' ? 'Cole o link do vídeo do YouTube…' : st.tab === 'jogo' ? 'Buscar um jogo…' : 'Buscar um filme…', 'aria-label': st.tab === 'yt' ? 'Link do vídeo' : st.tab === 'jogo' ? 'Buscar jogo' : 'Buscar filme', autocomplete: 'off', enterkeyhint: 'search', value: st.q });
     search.oninput = () => {
-      if (st.tab === 'jogo') { const q = search.value.trim(); clearTimeout(timer); if (q.length < 2) { st.games = null; drawBody(); return; } timer = setTimeout(() => runGames(q), 350); return; }
+      if (st.tab === 'jogo') { const q = search.value.trim(); clearTimeout(timer); if (q.length === 1) return; timer = setTimeout(() => runGames(q), 350); return; }
       if (st.tab === 'yt') { if (/^https?:\/\//i.test(search.value.trim())) { clearTimeout(timer); timer = setTimeout(() => runYt(search.value.trim()), 300); } return; }
       st.q = search.value.trim(); clearTimeout(timer);
-      if (st.q.length < 2) { st.results = null; drawBody(); return; }
+      if (st.q.length < 2) { st.results = null; moviesAgain(); return; }
       timer = setTimeout(runSearch, 350);
     };
     const fbtn = h('button', { class: 'ibtn', type: 'button', id: 'pkFilter', 'aria-label': 'Filtros', 'aria-expanded': 'false', 'aria-controls': 'pkPanel' }, icon('filter'), h('i', { class: 'pip' }));
@@ -71,19 +97,32 @@ function createPick({ startIn, fallback }) {
   function drawPanel() {
     const group = (title, opts, get, set) => h('div', { class: 'fgroup' }, h('h4', {}, title),
       h('div', { class: 'fopts' }, opts.map(([k, label]) =>
-        h('button', { class: 'chipf', type: 'button', 'aria-pressed': String(get() === k), onclick: () => { set(k); drawPanel(); drawBody(); } }, label))));
+        h('button', { class: 'chipf', type: 'button', 'aria-pressed': String(get() === k), onclick: () => { set(k); drawPanel(); } }, label))));
     const groups = [];
-    if (st.lists.length > 1) groups.push(group('Lista', st.lists.map((l, i) => [String(i), l.name || l.code]), () => String(st.i), k => { st.i = +k; st.results = null; loadList(); }));
-    groups.push(group('Mostrar', [['todo', 'Para ver'], ['all', 'Todos'], ['seen', 'Assistidos']], () => st.show, k => { st.show = k; }));
-    groups.push(group('Ordenar', [['recent', 'Recentes'], ['votes', 'Mais votados']], () => st.sort, k => { st.sort = k; }));
+    if (st.tab === 'jogo') {
+      groups.push(group('Gênero', [['', 'Todos'], ...GGENRES], () => st.gg, k => { st.gg = k; gamesAgain(); }));
+      groups.push(group('Ano', [['', 'Todos'], ...YEARS], () => st.gy, k => { st.gy = k; gamesAgain(); }));
+      groups.push(group('Ordenar', [['pop', 'Populares'], ['new', 'Lançamentos'], ['rate', 'Melhor nota']], () => st.gs, k => { st.gs = k; gamesAgain(); }));
+    } else if (st.tab === 'filme') {
+      if (st.lists.length > 1) groups.push(group('Lista', st.lists.map((l, i) => [String(i), l.name || l.code]), () => String(st.i), k => { st.i = +k; st.results = null; loadList(); }));
+      groups.push(group('Mostrar', [['todo', 'Para ver'], ['all', 'Todos'], ['seen', 'Assistidos']], () => st.show, k => { st.show = k; drawBody(); }));
+      groups.push(group('Ordenar', [['recent', 'Recentes'], ['votes', 'Mais votados']], () => st.sort, k => { st.sort = k; drawBody(); }));
+      groups.push(group('Gênero', [['', 'Todos'], ...MGENRES], () => st.mg, k => { st.mg = k; moviesAgain(); }));
+      groups.push(group('Ano', [['', 'Todos'], ...YEARS], () => st.my, k => { st.my = k; moviesAgain(); }));
+    }
     el.querySelector('#pkPanel').replaceChildren(...groups);
-    el.querySelector('#pkFilter').classList.toggle('on', st.show !== 'todo' || st.sort !== 'recent' || st.i !== 0);
+    const on = st.tab === 'jogo' ? (st.gg || st.gy || st.gs !== 'pop') : (st.show !== 'todo' || st.sort !== 'recent' || st.i !== 0 || st.mg || st.my);
+    el.querySelector('#pkFilter').classList.toggle('on', !!on);
+  }
+  const gamesAgain = () => runGames(el.querySelector('.cat-search input').value.trim());
+  function moviesAgain() {
+    if (st.q.length >= 2) runSearch(); else if (st.mg || st.my) loadDisc(); else { st.disc = null; drawBody(); }
   }
 
   async function runSearch() {
     const my = ++seq;
     el.querySelector('#pkBody').replaceChildren(h('div', { class: 'cat-empty' }, 'Buscando…'));
-    try { const r = await api('/api/search?q=' + encodeURIComponent(st.q)); if (my !== seq) return; st.results = r; }
+    try { const r = await api('/api/search?' + qs({ q: st.q, genre: st.mg, year: st.my })); if (my !== seq) return; st.results = r; }
     catch (e) { if (my !== seq) return; st.results = []; say(e.status === 503 ? 'A busca ainda não está configurada.' : e.message); }
     drawBody();
   }
@@ -91,7 +130,7 @@ function createPick({ startIn, fallback }) {
   async function runGames(q) {
     const my = ++seq;
     st.games = { loading: true }; drawBody();
-    try { const r = await api('/api/games?q=' + encodeURIComponent(q)); if (my !== seq) return; st.games = { list: r }; }
+    try { const r = await api('/api/games?' + qs({ q, genre: st.gg, year: st.gy, sort: st.gs })); if (my !== seq) return; st.games = { list: r }; }
     catch (e) { if (my !== seq) return; st.games = { list: [] }; say(e.status === 503 ? 'A busca de jogos ainda não está configurada.' : e.message); }
     drawBody();
   }
@@ -113,24 +152,26 @@ function createPick({ startIn, fallback }) {
         m.poster ? h('img', { src: posterUrl(m.poster), alt: '', loading: 'lazy' }) : h('div', { class: 'noimg' }, m.title),
         h('span', { class: 'pk-check', 'aria-hidden': 'true' }, '✓'),
         m.votes ? h('span', { class: 'badge vote' }, '★ ' + m.votes) : null),
-      h('b', {}, m.title), h('small', {}, m.year || ''));
+      h('b', {}, m.title), h('small', {}, [m.year, m.note].filter(Boolean).join(' · ')));
   };
 
   function drawBody() {
     const body = el && el.querySelector('#pkBody'); if (!body) return;
     if (st.tab === 'jogo') {
       const g = st.games;
-      body.replaceChildren(!g ? h('div', { class: 'cat-empty' }, h('strong', {}, 'Busque um jogo'), 'Digite o nome no campo acima.')
+      const gq = el.querySelector('.cat-search input') ? el.querySelector('.cat-search input').value.trim() : '';
+      const gtitle = gq ? 'Resultados' : (st.gg || st.gy ? 'Jogos' : 'Em alta nos últimos 12 meses');
+      body.replaceChildren(!g ? h('div', { class: 'cat-empty' }, 'Carregando…')
         : g.loading ? h('div', { class: 'cat-empty' }, 'Buscando…')
-        : !g.list.length ? h('div', { class: 'cat-empty' }, h('strong', {}, 'Nenhum jogo encontrado'), 'Tente outro nome.')
-        : h('div', { class: 'cat-grid pk-games' }, g.list.map(j => {
+        : !g.list.length ? h('div', { class: 'cat-empty' }, h('strong', {}, 'Nenhum jogo encontrado'), 'Tente outro nome ou outro filtro.')
+        : h('div', {}, h('h3', { class: 'pk-h' }, gtitle), h('div', { class: 'cat-grid pk-games' }, g.list.map(j => {
             const on = st.gsel && st.gsel.id === j.id;
             return h('button', { class: 'mcard pk-card pk-game' + (on ? ' sel' : ''), type: 'button', 'aria-pressed': String(!!on),
               onclick: () => { st.gsel = on ? null : j; drawBody(); drawFoot(); } },
               h('div', { class: 'poster' }, j.cover ? h('img', { src: j.cover, alt: '', loading: 'lazy' }) : h('div', { class: 'noimg' }, j.title),
                 h('span', { class: 'pk-check', 'aria-hidden': 'true' }, '✓')),
               h('b', {}, j.title), h('small', {}, [j.year, j.platforms].filter(Boolean).join(' · ')));
-          })));
+          }))));
       return;
     }
     if (st.tab === 'yt') {
@@ -148,12 +189,30 @@ function createPick({ startIn, fallback }) {
         : h('div', { class: 'cat-empty' }, h('strong', {}, 'Nenhum filme encontrado'), 'Tente outro nome.'));
       return;
     }
+    const inListId = id => !!(st.data && st.data.movies.some(m => m.tmdb_id === id));
+    if (st.mg || st.my) {
+      const d = st.disc;
+      const label = [(MGENRES.find(g => g[0] === st.mg) || [])[1], (YEARS.find(y => y[0] === st.my) || [])[1]].filter(Boolean).join(' · ');
+      body.replaceChildren(!d || d.loading ? h('div', { class: 'cat-empty' }, 'Buscando…')
+        : !d.list.length ? h('div', { class: 'cat-empty' }, h('strong', {}, 'Nenhum filme encontrado'), 'Tente outro filtro.')
+        : h('div', {}, h('h3', { class: 'pk-h' }, 'Populares · ' + label), h('div', { class: 'cat-grid' }, d.list.map(r => pickCard(r, inListId(r.tmdb_id))))));
+      if (!d) loadDisc();
+      return;
+    }
     if (!st.data) { body.replaceChildren(h('div', { class: 'cat-empty' }, 'Carregando a lista…')); return; }
     const list = st.data.movies.filter(m => st.show === 'all' || (st.show === 'seen') === !!m.watched);
     if (st.sort === 'votes') list.sort((a, b) => (b.votes || 0) - (a.votes || 0) || b.added_at - a.added_at);
-    body.replaceChildren(list.length ? h('div', { class: 'cat-grid' }, list.map(m => pickCard(m, true)))
-      : h('div', { class: 'cat-empty' }, h('strong', {}, st.data.movies.length ? 'Nada por aqui' : 'A lista está vazia'),
-          st.data.movies.length ? 'Nenhum filme nesse filtro.' : 'Busque um filme acima para escolher.'));
+    const trend = (st.trend || []).slice(0, 12);
+    const sug = st.sug ? st.sug.items.slice(0, 12) : [];
+    const sugTitle = st.sug && st.sug.basis ? 'Sugestões para vocês' : 'Mais vistos';
+    body.replaceChildren(...[
+      sug.length ? h('div', {}, h('h3', { class: 'pk-h' }, sugTitle), st.sug.basis ? h('p', { class: 'pk-sub' }, 'Parecidos com o que vocês já assistiram; o que falta é completado com os mais vistos.') : null,
+        h('div', { class: 'cat-grid' }, sug.map(r => pickCard({ ...r, note: r.because ? 'Parecido com ' + r.because : 'Mais visto' }, inListId(r.tmdb_id))))) : null,
+      trend.length ? h('div', {}, h('h3', { class: 'pk-h' }, 'Em alta esta semana'), h('div', { class: 'cat-grid' }, trend.map(r => pickCard(r, inListId(r.tmdb_id))))) : null,
+      h('h3', { class: 'pk-h' }, 'Da lista'),
+      list.length ? h('div', { class: 'cat-grid' }, list.map(m => pickCard(m, true)))
+        : h('div', { class: 'cat-empty' }, h('strong', {}, st.data.movies.length ? 'Nada por aqui' : 'A lista está vazia'),
+            st.data.movies.length ? 'Nenhum filme nesse filtro.' : 'Escolha um filme em alta ou busque pelo nome.')].filter(Boolean));
   }
 
   function drawFoot() {

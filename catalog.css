@@ -475,3 +475,7 @@
 
 .pk-game .poster{aspect-ratio:16/10}
 .pk-games{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+
+.pk-h{margin:18px 0 10px;font:800 18px "Bricolage Grotesque",sans-serif;color:#ffe9c2}
+
+.pk-sub{margin:-4px 0 10px;font-size:13px;color:var(--muted)}

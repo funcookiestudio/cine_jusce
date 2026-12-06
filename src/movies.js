@@ -6,6 +6,15 @@ import { cleanName } from './util.js';
 import { allowLight } from './limits.js';
 import { tmdb, shortMovie, movieDetails } from './tmdb.js';
 
+// Gêneros do TMDB aceitos nos filtros e faixa de anos ("2024" ou "2010-2019")
+export const MOVIE_GENRES = [28, 12, 16, 35, 80, 99, 18, 10751, 14, 27, 10749, 878, 53, 10752];
+export function yearRange(v) {
+  const m = /^(\d{4})(?:-(\d{4}))?$/.exec(String(v || ''));
+  if (!m) return [0, 0];
+  const a = Number(m[1]), b = Number(m[2] || m[1]);
+  return a >= 1900 && b >= a && b <= 2100 ? [a, b] : [0, 0];
+}
+
 export async function search(c) {
   const { request, env, url, origin, path, method, fail } = c;
   // Busca no TMDB
@@ -14,6 +23,25 @@ export async function search(c) {
     const q = cleanName(url.searchParams.get('q'), 100);
     if (q.length < 2) return json([], 200, origin);
     const d = await tmdb(env, '/search/movie', { language: 'pt-BR', query: q, include_adult: 'false', page: '1' });
+    // Filtros opcionais (gênero e ano) aplicados nos resultados da busca por nome
+    const genre = MOVIE_GENRES.includes(Number(url.searchParams.get('genre'))) ? Number(url.searchParams.get('genre')) : 0;
+    const [y0, y1] = yearRange(url.searchParams.get('year'));
+    const ok = r => (!genre || (r.genre_ids || []).includes(genre)) && (!y0 || (Number((r.release_date || '').slice(0, 4)) >= y0 && Number((r.release_date || '').slice(0, 4)) <= y1));
+    return json((d.results || []).filter(ok).slice(0, 20).map(shortMovie), 200, origin);
+  }
+  // Sugestões: sem filtro, os filmes em alta na semana; com gênero e/ou ano, os mais populares desse recorte
+  if (path === '/api/discover' && method === 'GET') {
+    if (!allowLight(request, 'discover', 60, 60)) return fail(429, 'Muitas buscas. Espere um instante.');
+    const genre = MOVIE_GENRES.includes(Number(url.searchParams.get('genre'))) ? Number(url.searchParams.get('genre')) : 0;
+    const [y0, y1] = yearRange(url.searchParams.get('year'));
+    let d;
+    if (!genre && !y0) d = await tmdb(env, '/trending/movie/week', { language: 'pt-BR' });
+    else {
+      const p = { language: 'pt-BR', sort_by: 'popularity.desc', include_adult: 'false', 'vote_count.gte': '50', page: '1' };
+      if (genre) p.with_genres = String(genre);
+      if (y0) { p['primary_release_date.gte'] = y0 + '-01-01'; p['primary_release_date.lte'] = y1 + '-12-31'; }
+      d = await tmdb(env, '/discover/movie', p);
+    }
     return json((d.results || []).slice(0, 20).map(shortMovie), 200, origin);
   }
   return null;

@@ -10,6 +10,7 @@ import { createInvite, removeMember } from './members.js';
 import { createList, preview, join, patchList, getList } from './lists.js';
 import { search, movieInfo, addMovie, setWatched, removeMovie, vote } from './movies.js';
 import { youtube } from './youtube.js';
+import { suggest } from './suggest.js';
 import { games } from './games.js';
 import { roomInfo, putRoom, deleteRoom } from './rooms.js';
 
@@ -28,7 +29,7 @@ export async function api(request, env, url, origin, ctx) {
     if (r) return r;
   }
 
-  const m = /^\/api\/lists\/([A-Z2-9]{8})(?:\/(preview|join|movies|rooms|push|invites|members)(?:\/([A-Za-z0-9]{1,12})(?:\/(vote))?)?)?$/.exec(path);
+  const m = /^\/api\/lists\/([A-Z2-9]{8})(?:\/(preview|join|movies|rooms|push|invites|members|suggest)(?:\/([A-Za-z0-9]{1,12})(?:\/(vote))?)?)?$/.exec(path);
   if (!m || !validCode(m[1])) return fail(404, 'não encontrado');
   const [, code, sub, seg, action] = m;
   const movieId = sub === 'movies' && /^\d{1,9}$/.test(seg || '') ? seg : null;
@@ -57,7 +58,7 @@ export async function api(request, env, url, origin, ctx) {
   Object.assign(c, { me, owner, isOwner });
 
   // Só membros
-  for (const h of [patchList, createInvite, removeMember, getList, addMovie, setWatched, removeMovie, vote, pushSubscribe, pushUnsubscribe, putRoom, deleteRoom]) {
+  for (const h of [suggest, patchList, createInvite, removeMember, getList, addMovie, setWatched, removeMovie, vote, pushSubscribe, pushUnsubscribe, putRoom, deleteRoom]) {
     const r = await h(c);
     if (r) return r;
   }
