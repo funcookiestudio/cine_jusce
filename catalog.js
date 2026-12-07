@@ -371,6 +371,20 @@ function startRoomIn(entry, hostName, tmdbId, extra) {
 }
 const picker = CineCat.createPick({ startIn: startRoomIn, fallback: () => { ctx = null; enter('host'); } });
 (function () { const b = $id('btnHost'); if (b) b.onclick = () => { if (typeof role !== 'undefined' && role) return; picker.open(); }; })();
+// Modo cinema: esconde a barra superior da sala (lembra a escolha neste aparelho)
+(function () {
+  const room = $id('room'), btn = $id('btnCinema'), back = $id('cinemaBack');
+  if (!room || !btn || !back) return;
+  const KEY = 'cj-cinema';
+  const set = on => {
+    room.classList.toggle('cinema', on); btn.setAttribute('aria-pressed', String(on));
+    try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (_) {}
+  };
+  btn.addEventListener('click', () => set(!room.classList.contains('cinema')));
+  back.addEventListener('click', () => set(false));
+  let saved = false; try { saved = localStorage.getItem(KEY) === '1'; } catch (_) {}
+  if (saved) set(true);
+})();
 function joinRoom(r) {
   if (typeof enter !== 'function' || (typeof role !== 'undefined' && role)) return;
   ctx = null;

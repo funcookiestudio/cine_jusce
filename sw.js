@@ -1,6 +1,6 @@
 // Service worker do Cine Jusce: deixa o app instalável e abre o esqueleto mesmo sem rede.
 // Nunca guarda /api, /turn-credentials nem nada de outros domínios (salas e filmes são sempre ao vivo).
-const VERSION = 'cj-v15';
+const VERSION = 'cj-v17';
 const SHELL = ['./', 'index.html', 'base.css', 'core.js', 'room-core.js', 'room-ui.js', 'room-theme.js', 'room-voice.js', 'room-video.js', 'catalog.css', 'catalog-ui.js', 'catalog-store.js', 'catalog-deck.js', 'catalog-push.js', 'catalog-manage.js', 'catalog-pick.js', 'catalog.js', 'manifest.webmanifest', 'icons/icon-192.png'];
 
 self.addEventListener('install', e => {

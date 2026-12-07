@@ -479,3 +479,11 @@
 .pk-h{margin:18px 0 10px;font:800 18px "Bricolage Grotesque",sans-serif;color:#ffe9c2}
 
 .pk-sub{margin:-4px 0 10px;font-size:13px;color:var(--muted)}
+
+/* modo cinema: esconde a barra superior da sala para dar mais tela ao filme */
+#room.cinema .top{display:none}
+.cinema-back{display:none;position:fixed;top:8px;right:8px;z-index:6;width:36px;height:36px;border-radius:50%;border:0;place-items:center;background:rgba(0,0,0,.55);color:#fff;opacity:.7}
+.cinema-back:hover,.cinema-back:focus-visible{opacity:1}
+.cinema-back svg{width:20px;height:20px}
+#room.cinema .cinema-back{display:grid}
+:fullscreen .cinema-back{display:none!important}

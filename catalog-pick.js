@@ -10,6 +10,25 @@ const GGENRES = [['action', 'Ação'], ['adventure', 'Aventura'], ['role-playing
 const YEARS = [['2026', '2026'], ['2025', '2025'], ['2024', '2024'], ['2020-2023', '2020–2023'], ['2010-2019', '2010–2019'], ['2000-2009', '2000–2009'], ['1980-1999', '1980–1999']];
 const qs = o => Object.entries(o).filter(([, v]) => v).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');
 
+/* Cache semanal das sugestões e vitrines (em alta, filtros, jogos): a consulta só se repete depois de 7 dias.
+   Buscas por nome não entram. Se a rede falhar, usa a cópia antiga, mesmo vencida. */
+const CACHE_KEY = 'cj-pick-cache', WEEK = 7 * 864e5, CACHE_MAX = 40;
+function cacheRead() { try { const o = JSON.parse(localStorage.getItem(CACHE_KEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (_) { return {}; } }
+function cacheGet(k, stale) { const e = cacheRead()[k]; return e && (stale || Date.now() - e.t < WEEK) ? e.v : null; }
+function cacheSet(k, v) {
+  try {
+    const o = cacheRead(); o[k] = { t: Date.now(), v };
+    const ks = Object.keys(o); if (ks.length > CACHE_MAX) ks.sort((a, b) => o[a].t - o[b].t).slice(0, ks.length - CACHE_MAX).forEach(x => delete o[x]);
+    localStorage.setItem(CACHE_KEY, JSON.stringify(o));
+  } catch (_) { /* sem espaço ou bloqueado: segue sem cache */ }
+}
+async function cached(k, fetcher, filled) {
+  const hit = cacheGet(k); if (hit) return hit;
+  try { const v = await fetcher(); if (filled(v)) cacheSet(k, v); return v; }
+  catch (e) { const old = cacheGet(k, true); if (old) return old; throw e; }
+}
+const nonEmpty = v => Array.isArray(v) ? v.length > 0 : !!(v && v.items && v.items.length);
+
 function createPick({ startIn, fallback }) {
   let el = null, st = null, timer = 0, seq = 0;
 
@@ -37,13 +56,13 @@ function createPick({ startIn, fallback }) {
   }
 
   async function loadTrend() {
-    try { st.trend = await api('/api/discover'); } catch (_) { st.trend = []; }
+    try { st.trend = await cached('trend', () => api('/api/discover'), nonEmpty); } catch (_) { st.trend = []; }
     drawBody();
   }
   async function loadDisc() {
     const my = ++seq;
     st.disc = { loading: true }; drawBody();
-    try { const r = await api('/api/discover?' + qs({ genre: st.mg, year: st.my })); if (my !== seq) return; st.disc = { list: r }; }
+    try { const f = qs({ genre: st.mg, year: st.my }); const r = await cached('disc:' + f, () => api('/api/discover?' + f), nonEmpty); if (my !== seq) return; st.disc = { list: r }; }
     catch (e) { if (my !== seq) return; st.disc = { list: [] }; say(e.message); }
     drawBody();
   }
@@ -59,7 +78,9 @@ function createPick({ startIn, fallback }) {
 
   async function loadSuggest() {
     const entry = st.lists[st.i]; st.sug = null;
-    try { const d = await api('/api/lists/' + entry.code + '/suggest', { token: entry.token }); if (st.lists[st.i] === entry) st.sug = d; }
+    // a cópia vale por 7 dias enquanto os últimos assistidos (a base das sugestões) forem os mesmos
+    const sig = ((st.data && st.data.movies) || []).filter(m => m.watched).sort((a, b) => (b.watched_at || 0) - (a.watched_at || 0)).slice(0, 6).map(m => m.tmdb_id).join(',');
+    try { const d = await cached('sug:' + entry.code + ':' + sig, () => api('/api/lists/' + entry.code + '/suggest', { token: entry.token }), nonEmpty); if (st.lists[st.i] === entry) st.sug = d; }
     catch (_) { st.sug = { basis: 0, items: [] }; }
     drawBody();
   }
@@ -130,7 +151,10 @@ function createPick({ startIn, fallback }) {
   async function runGames(q) {
     const my = ++seq;
     st.games = { loading: true }; drawBody();
-    try { const r = await api('/api/games?' + qs({ q, genre: st.gg, year: st.gy, sort: st.gs })); if (my !== seq) return; st.games = { list: r }; }
+    try {
+      const f = qs({ q, genre: st.gg, year: st.gy, sort: st.gs });
+      const r = q ? await api('/api/games?' + f) : await cached('games:' + f, () => api('/api/games?' + f), nonEmpty);   // vitrine sem nome: cache semanal
+      if (my !== seq) return; st.games = { list: r }; }
     catch (e) { if (my !== seq) return; st.games = { list: [] }; say(e.status === 503 ? 'A busca de jogos ainda não está configurada.' : e.message); }
     drawBody();
   }
